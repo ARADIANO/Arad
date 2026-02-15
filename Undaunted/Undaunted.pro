@@ -5,11 +5,13 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 CONFIG += c++17
 
 SOURCES += \
-        MainWindow.cpp \
-        main.cpp
+        main.cpp \
+        mainwindow.cpp \
+        splashwindow.cpp
 
 HEADERS += \
-    MainWindow.h
+    mainwindow.h \
+    splashwindow.h
 
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
@@ -19,4 +21,4 @@ RESOURCES += \
     resources.qrc
 
 FORMS += \
-    MainWindow.ui
+    mainwindow.ui
