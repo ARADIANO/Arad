@@ -5,6 +5,8 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 CONFIG += c++17
 
 SOURCES += \
+        boardlinkedlist.cpp \
+        boardwindow.cpp \
         loginwindow.cpp \
         main.cpp \
         mainwindow.cpp \
@@ -12,6 +14,8 @@ SOURCES += \
         splashwindow.cpp
 
 HEADERS += \
+    boardlinkedlist.h \
+    boardwindow.h \
     cell.h \
     loginwindow.h \
     mainwindow.h \
@@ -28,6 +32,7 @@ RESOURCES += \
 
 FORMS += \
     MapSelectionDialog.ui \
+    boardwindow.ui \
     loginwindow.ui \
     mainwindow.ui \
     splashwindow.ui

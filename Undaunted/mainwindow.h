@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include "splashwindow.h"
 #include "loginwindow.h"
+#include "boardwindow.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -17,6 +18,7 @@ class MainWindow : public QMainWindow
     Ui::MainWindow *ui;
     SplashWindow *splash;
     LoginWindow *login;
+    BoardWindow *boardw;
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
