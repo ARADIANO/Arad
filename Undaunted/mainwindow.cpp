@@ -9,6 +9,10 @@ MainWindow::MainWindow(QWidget *parent)
     splash = new SplashWindow(this);
     setCentralWidget(splash);
 
+    connect(splash, &SplashWindow::goToLogin, this, [this]()
+    {
+        setCentralWidget(login);
+    });
 }
 
 MainWindow::~MainWindow()

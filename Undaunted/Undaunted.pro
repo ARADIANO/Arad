@@ -5,12 +5,17 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 CONFIG += c++17
 
 SOURCES += \
+        loginwindow.cpp \
         main.cpp \
         mainwindow.cpp \
+        mapselectiondialog.cpp \
         splashwindow.cpp
 
 HEADERS += \
+    cell.h \
+    loginwindow.h \
     mainwindow.h \
+    mapselectiondialog.h \
     splashwindow.h
 
 qnx: target.path = /tmp/$${TARGET}/bin
@@ -22,5 +27,7 @@ RESOURCES += \
     resources.qrc
 
 FORMS += \
+    MapSelectionDialog.ui \
+    loginwindow.ui \
     mainwindow.ui \
     splashwindow.ui
