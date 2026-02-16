@@ -6,5 +6,10 @@
         <file>map1.txt</file>
         <file>map2.txt</file>
         <file>map3.txt</file>
+        <file>map_agent1.txt</file>
+        <file>map_agent2.txt</file>
+        <file>map_agent3.txt</file>
+        <file>map_agent4.txt</file>
+        <file>map_agent5.txt</file>
     </qresource>
 </RCC>

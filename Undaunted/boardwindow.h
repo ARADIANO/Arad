@@ -12,9 +12,7 @@ class BoardWindow;
 class BoardWindow : public QWidget
 {
     Q_OBJECT
-
     Ui::BoardWindow *ui;
-
     QGridLayout *grid;
     BoardLinkedList m_boardLinkedList;
 
@@ -23,6 +21,9 @@ public:
     ~BoardWindow();
 
     void loadMap(const QString &mapName);
+    void updateVisuals();
+    BoardLinkedList& getLinkedList() { return m_boardLinkedList; }
+
 
 };
 

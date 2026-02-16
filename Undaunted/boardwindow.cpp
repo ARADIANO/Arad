@@ -1,30 +1,36 @@
 #include "boardwindow.h"
 #include "ui_boardwindow.h"
 #include <QLabel>
-#include <QHBoxLayout>
+#include <QVBoxLayout>
 
 BoardWindow::BoardWindow(QWidget *parent)
-    : QWidget(parent), ui(new Ui::BoardWindow) {
+    : QWidget(parent)
+    , ui(new Ui::BoardWindow)
+{
     ui->setupUi(this);
 
     if (ui->gridContainer_) {
-        QVBoxLayout* mainVLayout = new QVBoxLayout(ui->gridContainer_);
+        QVBoxLayout* layout = new QVBoxLayout(ui->gridContainer_);
         grid = new QGridLayout();
-        grid->setSpacing(5);
-        mainVLayout->addLayout(grid);
-        mainVLayout->setAlignment(Qt::AlignCenter);
+        grid->setSpacing(8);
+        layout->addLayout(grid);
+        layout->setAlignment(Qt::AlignCenter);
     }
 }
 
-BoardWindow::~BoardWindow() { delete ui; }
+BoardWindow::~BoardWindow() {
+    delete ui;
+}
 
 void BoardWindow::loadMap(const QString &mapName) {
-    if (!m_boardLinkedList.loadMap(mapName)) return;
+    m_boardLinkedList.loadMap(mapName);
+}
 
-    QLayoutItem *child;
-    while ((child = grid->takeAt(0)) != nullptr) {
-        if (child->widget()) delete child->widget();
-        delete child;
+void BoardWindow::updateVisuals() {
+    QLayoutItem *item;
+    while ((item = grid->takeAt(0)) != nullptr) {
+        if (item->widget()) delete item->widget();
+        delete item;
     }
 
     CellNode* node = m_boardLinkedList.getHead();
@@ -32,43 +38,60 @@ void BoardWindow::loadMap(const QString &mapName) {
     QString currentLetter;
 
     while (node) {
-        QString letter = node->data.id().left(1);
-        if (currentLetter.isEmpty()) currentLetter = letter;
+        Cell& cellData = node->data;
+        QString letter = cellData.id().left(1);
 
+        if (currentLetter.isEmpty()) currentLetter = letter;
         if (letter != currentLetter) {
             row++;
             col = 0;
             currentLetter = letter;
         }
 
-        int visualCol = col * 2;
-        if (letter == "B") visualCol += 1;
+        int visualCol = (letter == "B") ? (col * 2 + 1) : (col * 2);
 
-        QString text = QString("<b>%1</b><br>🛡️ %2").arg(node->data.id()).arg(node->data.landShield());
-        QLabel* lbl = new QLabel(text, this);
+        QString info = "";
+        if (cellData.agent()) {
+            info = "<b style='font-size: 12px;'>" + cellData.agent()->getType() + "</b>";
+            info += "<br><small>HP: " + QString::number(cellData.agent()->getHP()) + "</small>";
+        } else {
+            info = "🛡️ " + QString::number(cellData.landShield());
+        }
+
+        QLabel* lbl = new QLabel(info, this);
         lbl->setAlignment(Qt::AlignCenter);
+        lbl->setFixedSize(85, 85);
 
-        int size = 75;
-        lbl->setFixedSize(size, size);
+        QString bgColor = "#34495e";
+        QString textColor = "white";
+        QString borderStyle = "2px solid rgba(255,255,255,0.1)";
 
-        QString color;
-        switch(node->data.landShield()) {
-        case 0: color = "#34495e"; break;
-        case 1: color = "#27ae60"; break;
-        case 2: color = "#c0392b"; break;
-        default: color = "#7f8c8d";
+        if (cellData.isMarked('A')) bgColor = "#2980b9";
+        if (cellData.isMarked('B')) bgColor = "#c0392b";
+        if (cellData.isMarked('A') && cellData.isMarked('B')) bgColor = "#8e44ad";
+
+        if (cellData.controlledBy() == 'A') {
+            borderStyle = "5px solid #00d2ff";
+        } else if (cellData.controlledBy() == 'B') {
+            borderStyle = "5px solid #ff4b2b";
+        }
+
+        if (cellData.agent()) {
+            if (cellData.agent()->getOwner() == 'A') textColor = "#00d2ff";
+            else textColor = "#ff4b2b";
         }
 
         lbl->setStyleSheet(QString(
                                "QLabel {"
                                "  background-color: %1;"
-                               "  color: white;"
-                               "  border-radius: %2px;"
-                               "  border: 3px solid rgba(255,255,255,0.2);"
-                               "  font-size: 12px;"
+                               "  color: %2;"
+                               "  border-radius: 42px;"
+                               "  border: %3;"
+                               "  font-family: 'Segoe UI', sans-serif;"
                                "}"
-                               "QLabel:hover { border: 3px solid #f1c40f; }"
-                               ).arg(color).arg(size/2));
+                               ).arg(bgColor).arg(textColor).arg(borderStyle));
+
+        lbl->setToolTip("Cell: " + cellData.id());
 
         grid->addWidget(lbl, row, visualCol, 1, 2);
 
