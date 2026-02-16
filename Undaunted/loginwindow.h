@@ -13,7 +13,6 @@ class LoginWindow : public QWidget
     Q_OBJECT
 
     Ui::LoginWindow *ui;
-
     bool isValidName(const QString &name) const;
     void updateContinueBtnState();
     QString getValidationError(const QString &name) const;

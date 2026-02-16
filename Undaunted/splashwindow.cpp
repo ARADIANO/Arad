@@ -8,6 +8,7 @@ SplashWindow::SplashWindow(QWidget *parent)
     ui->setupUi(this);
 
     ui->logoLabel->setPixmap(QPixmap(":/images/logo.jpg"));
+    ui->logoLabel->setScaledContents(true);
 
     connect(ui->enterGameBtn, &QPushButton::clicked, this, &SplashWindow::goToLogin);
 

@@ -1,46 +1,34 @@
 #include "boardwindow.h"
 #include "ui_boardwindow.h"
-#include <QDebug>
 #include <QLabel>
+#include <QHBoxLayout>
 
 BoardWindow::BoardWindow(QWidget *parent)
-    : QWidget(parent)
-    , ui(new Ui::BoardWindow)
-{
+    : QWidget(parent), ui(new Ui::BoardWindow) {
     ui->setupUi(this);
 
-    QHBoxLayout* hLayout = new QHBoxLayout(ui->gridContainer_);
-    hLayout->setAlignment(Qt::AlignHCenter | Qt::AlignCenter);
-
-    grid = new QGridLayout();
-    grid->setSpacing(2);
-    grid->setContentsMargins(0, 0, 0, 0);
-
-    hLayout->addLayout(grid);
-}
-
-
-BoardWindow::~BoardWindow()
-{
-    delete ui;
-}
-
-
-void BoardWindow::loadMap(const QString &mapName)
-{
-    if (!m_boardLinkedList.loadMap(mapName)) {
-        qDebug() << "Failed to load map:" << mapName;
-        return;
+    if (ui->gridContainer_) {
+        QVBoxLayout* mainVLayout = new QVBoxLayout(ui->gridContainer_);
+        grid = new QGridLayout();
+        grid->setSpacing(5);
+        mainVLayout->addLayout(grid);
+        mainVLayout->setAlignment(Qt::AlignCenter);
     }
+}
 
-    while (QLayoutItem *item = grid->takeAt(0)) {
-        if (item->widget()) item->widget()->deleteLater();
-        delete item;
+BoardWindow::~BoardWindow() { delete ui; }
+
+void BoardWindow::loadMap(const QString &mapName) {
+    if (!m_boardLinkedList.loadMap(mapName)) return;
+
+    QLayoutItem *child;
+    while ((child = grid->takeAt(0)) != nullptr) {
+        if (child->widget()) delete child->widget();
+        delete child;
     }
 
     CellNode* node = m_boardLinkedList.getHead();
-    int row = 0;
-    int col = 0;
+    int row = 0, col = 0;
     QString currentLetter;
 
     while (node) {
@@ -56,27 +44,31 @@ void BoardWindow::loadMap(const QString &mapName)
         int visualCol = col * 2;
         if (letter == "B") visualCol += 1;
 
-        QString text = QString("%1\n%2").arg(node->data.id()).arg(node->data.type());
+        QString text = QString("<b>%1</b><br>🛡️ %2").arg(node->data.id()).arg(node->data.landShield());
         QLabel* lbl = new QLabel(text, this);
         lbl->setAlignment(Qt::AlignCenter);
 
-        int circleSize = 80;
-        lbl->setFixedSize(circleSize, circleSize);
+        int size = 75;
+        lbl->setFixedSize(size, size);
 
-        QString bgColor = (node->data.type() == 0) ? "#3498db" :
-                              (node->data.type() == 1) ? "#2ecc71" :
-                              "#e74c3c";
+        QString color;
+        switch(node->data.landShield()) {
+        case 0: color = "#34495e"; break;
+        case 1: color = "#27ae60"; break;
+        case 2: color = "#c0392b"; break;
+        default: color = "#7f8c8d";
+        }
 
         lbl->setStyleSheet(QString(
                                "QLabel {"
                                "  background-color: %1;"
                                "  color: white;"
                                "  border-radius: %2px;"
-                               "  border: 2px solid rgba(255, 255, 255, 0.3);"
-                               "  font-weight: bold;"
-                               "  font-family: 'Segoe UI', Arial;"
+                               "  border: 3px solid rgba(255,255,255,0.2);"
+                               "  font-size: 12px;"
                                "}"
-                               ).arg(bgColor).arg(circleSize / 2));
+                               "QLabel:hover { border: 3px solid #f1c40f; }"
+                               ).arg(color).arg(size/2));
 
         grid->addWidget(lbl, row, visualCol, 1, 2);
 
@@ -84,5 +76,3 @@ void BoardWindow::loadMap(const QString &mapName)
         node = node->next;
     }
 }
-
-

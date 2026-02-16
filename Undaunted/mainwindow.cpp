@@ -1,31 +1,42 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    splash = new SplashWindow(this);
-    login = new LoginWindow();
-    boardw = new BoardWindow();
-    setCentralWidget(splash);
+    setWindowTitle("Undaunted: North Africa - Phase 2");
 
-    connect(splash, &SplashWindow::goToLogin, this, [this]()
-    {
-        setCentralWidget(login);
+    stackedWidget = new QStackedWidget(this);
+    setCentralWidget(stackedWidget);
+
+    splashPage = new SplashWindow(this);
+    loginPage = new LoginWindow(this);
+    boardPage = new BoardWindow(this);
+
+    stackedWidget->addWidget(splashPage); // Index 0
+    stackedWidget->addWidget(loginPage);  // Index 1
+    stackedWidget->addWidget(boardPage);  // Index 2
+
+    connect(splashPage, &SplashWindow::goToLogin, this, [this]() {
+        stackedWidget->setCurrentIndex(1);
     });
 
-    connect(login, &LoginWindow::continueClicked,
-            this, [this](const QString &p1, const QString &p2, const QString &map)
-    {
-        qDebug() << "PlayerA:" << p1;
-        qDebug() << "PlayerB:" << p2;
-        qDebug() << "Selected Map:" << map;
+    connect(loginPage, &LoginWindow::continueClicked, this, &MainWindow::handleLoginSuccess);
+}
 
-        boardw->loadMap(map);
-        setCentralWidget(boardw);
-    });
+void MainWindow::handleLoginSuccess(const QString &p1Name, const QString &p2Name, const QString &mapName)
+{
+    qDebug() << "Initializing game with Map:" << mapName;
+
+    playerA = std::make_unique<Player>(p1Name);
+    playerB = std::make_unique<Player>(p2Name);
+
+    boardPage->loadMap(mapName);
+
+    stackedWidget->setCurrentIndex(2);
 }
 
 MainWindow::~MainWindow()

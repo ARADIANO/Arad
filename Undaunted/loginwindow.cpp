@@ -1,9 +1,8 @@
 #include "loginwindow.h"
 #include "ui_loginwindow.h"
-#include "MapSelectionDialog.h"
+#include "mapselectiondialog.h"
 #include <QRegularExpression>
 #include <QShowEvent>
-#include <QDebug>
 
 LoginWindow::LoginWindow(QWidget *parent)
     : QWidget(parent)
@@ -11,18 +10,14 @@ LoginWindow::LoginWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
-
     ui->continueBtn->setEnabled(false);
     if(ui->errorLabel) ui->errorLabel->clear();
-
 
     connect(ui->lineEditP1, &QLineEdit::textChanged, this, &LoginWindow::onTextChange);
     connect(ui->lineEditP2, &QLineEdit::textChanged, this, &LoginWindow::onTextChange);
 
-
     connect(ui->lineEditP1, &QLineEdit::returnPressed, this, &LoginWindow::onContinueClicked);
     connect(ui->lineEditP2, &QLineEdit::returnPressed, this, &LoginWindow::onContinueClicked);
-
 
     connect(ui->continueBtn, &QPushButton::clicked, this, &LoginWindow::onContinueClicked);
 }
@@ -32,33 +27,31 @@ LoginWindow::~LoginWindow()
     delete ui;
 }
 
-
 QString LoginWindow::getValidationError(const QString &name) const
 {
+    if (name.isEmpty()) return QString();
     if (name.length() < 8)
-        return ("Must be at least 8 characters.");
+        return "Must be at least 8 characters.";
     if (!name[0].isLetter())
-        return ("Must start with a letter.");
+        return "Must start with a letter.";
     if (!name.contains(QRegularExpression("[a-z]")))
-        return ("Must contain at least one lowercase letter.");
+        return "Needs one lowercase letter.";
     if (!name.contains(QRegularExpression("[A-Z]")))
-        return ("Must contain at least one uppercase letter.");
+        return "Needs one uppercase letter.";
     if (!name.contains(QRegularExpression("\\d")))
-        return ("Must contain at least one number.");
+        return "Needs one number.";
     if (!name.contains(QRegularExpression("[@!#$]")))
-        return ("Must contain at least one special character (@!#$).");
+        return "Needs one special character (@!#$).";
     return QString();
 }
 
 void LoginWindow::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-
     ui->lineEditP1->clear();
     ui->lineEditP2->clear();
     ui->lineEditP1->setFocus();
     updateContinueBtnState();
-    if(ui->errorLabel) ui->errorLabel->clear();
 }
 
 bool LoginWindow::isValidName(const QString &name) const
@@ -72,18 +65,21 @@ void LoginWindow::updateContinueBtnState()
     const QString p1 = ui->lineEditP1->text().trimmed();
     const QString p2 = ui->lineEditP2->text().trimmed();
 
-    const bool ok = isValidName(p1) && isValidName(p2) && (p1 != p2);
-    ui->continueBtn->setEnabled(ok);
+    bool p1Valid = isValidName(p1);
+    bool p2Valid = isValidName(p2);
+    bool notEqual = (p1 != p2);
+
+    ui->continueBtn->setEnabled(p1Valid && p2Valid && notEqual);
 
     if (ui->errorLabel) {
         if (p1.isEmpty() && p2.isEmpty()) {
             ui->errorLabel->clear();
-        } else if (!isValidName(p1) || !isValidName(p2)) {
-            QString err1 = getValidationError(p1);
-            QString err2 = getValidationError(p2);
-            ui->errorLabel->setText(err1.isEmpty() ? err2 : err1);
-        } else if (p1 == p2) {
-            ui->errorLabel->setText("Names must not be equal.");
+        } else if (!p1.isEmpty() && !p1Valid) {
+            ui->errorLabel->setText("P1: " + getValidationError(p1));
+        } else if (!p2.isEmpty() && !p2Valid) {
+            ui->errorLabel->setText("P2: " + getValidationError(p2));
+        } else if (p1Valid && p2Valid && !notEqual) {
+            ui->errorLabel->setText("Names must be different.");
         } else {
             ui->errorLabel->clear();
         }
@@ -101,15 +97,12 @@ void LoginWindow::onContinueClicked()
     const QString p2 = ui->lineEditP2->text().trimmed();
 
     if (!isValidName(p1) || !isValidName(p2) || p1 == p2) {
-        updateContinueBtnState();
         return;
     }
 
     MapSelectionDialog dialog(this);
-
     if(dialog.exec() == QDialog::Accepted){
         QString selectedMap = dialog.getSelectedMap();
         emit continueClicked(p1, p2, selectedMap);
     }
 }
-

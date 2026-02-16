@@ -7,21 +7,28 @@ MapSelectionDialog::MapSelectionDialog(QWidget *parent)
 {
     ui->setupUi(this);
 
+    setWindowTitle("Select Your Battlefield");
 
-    connect(ui->map1Btn, &QToolButton::clicked, this, [this]() {
+    connect(ui->map1Btn, &QToolButton::clicked, this, &MapSelectionDialog::onMapButtonClicked);
+    connect(ui->map2Btn, &QToolButton::clicked, this, &MapSelectionDialog::onMapButtonClicked);
+    connect(ui->map3Btn, &QToolButton::clicked, this, &MapSelectionDialog::onMapButtonClicked);
+}
+
+void MapSelectionDialog::onMapButtonClicked()
+{
+    QObject* senderBtn = sender();
+
+    if (senderBtn == ui->map1Btn) {
         selectedMap = "map1";
-        accept();
-    });
-
-    connect(ui->map2Btn, &QToolButton::clicked, this, [this]() {
+    } else if (senderBtn == ui->map2Btn) {
         selectedMap = "map2";
-        accept();
-    });
-
-    connect(ui->map3Btn, &QToolButton::clicked, this, [this]() {
+    } else if (senderBtn == ui->map3Btn) {
         selectedMap = "map3";
+    }
+
+    if (!selectedMap.isEmpty()) {
         accept();
-    });
+    }
 }
 
 QString MapSelectionDialog::getSelectedMap() const {

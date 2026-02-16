@@ -11,20 +11,17 @@ class MapSelectionDialog;
 class MapSelectionDialog : public QDialog
 {
     Q_OBJECT
-
+    Ui::MapSelectionDialog *ui;
+    QString selectedMap;
 public:
     explicit MapSelectionDialog(QWidget *parent = nullptr);
     ~MapSelectionDialog();
 
     QString getSelectedMap() const;
 
-signals:
-    void mapSelected(const QString &mapName);
+private slots:
+    void onMapButtonClicked();
 
-private:
-    Ui::MapSelectionDialog *ui;
-
-    QString selectedMap;
 };
 
 #endif // MAPSELECTIONDIALOG_H
