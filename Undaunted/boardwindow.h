@@ -16,15 +16,15 @@ class BoardWindow : public QWidget
     QGridLayout *grid;
     BoardLinkedList m_boardLinkedList;
 
+    void createCellLabel(Cell* cell, int row, int col);
+
 public:
     explicit BoardWindow(QWidget *parent = nullptr);
     ~BoardWindow();
 
     void loadMap(const QString &mapName);
     void updateVisuals();
-    BoardLinkedList& getLinkedList() { return m_boardLinkedList; }
-
-
+    BoardLinkedList& getLinkedList();
 };
 
 #endif // BOARDWINDOW_H

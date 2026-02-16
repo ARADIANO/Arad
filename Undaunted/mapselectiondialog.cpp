@@ -1,5 +1,5 @@
 #include "mapselectiondialog.h"
-#include "ui_MapSelectionDialog.h"
+#include "ui_mapselectiondialog.h"
 
 MapSelectionDialog::MapSelectionDialog(QWidget *parent)
     : QDialog(parent)

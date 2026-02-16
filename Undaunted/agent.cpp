@@ -1,8 +1,9 @@
 #include "agent.h"
 #include "cell.h"
 
-Agent::Agent(QString type, char owner, int hp, int diceCount)
-    : m_type(type), m_owner(owner), m_hp(hp), m_maxHp(hp),
+Agent::Agent(const enum Agents &type, const char &owner,
+             const int &hp, const int &diceCount)
+    : m_type(type), m_owner(owner), m_hp(hp),
     m_diceCount(diceCount), m_currentCell(nullptr) {}
 
 bool Scout::canMoveTo(Cell* target) {
@@ -12,10 +13,20 @@ bool Scout::canMoveTo(Cell* target) {
 
 bool Sniper::canMoveTo(Cell* target) {
     if (!target) return false;
-    return target->isMarked(this->getOwner());
+
+    if (this->getOwner() == 'A') {
+        return target->isMarkedA();
+    } else {
+        return target->isMarkedB();
+    }
 }
 
 bool Sergeant::canMoveTo(Cell* target) {
     if (!target) return false;
-    return target->isMarked(this->getOwner());
+
+    if (this->getOwner() == 'A') {
+        return target->isMarkedA();
+    } else {
+        return target->isMarkedB();
+    }
 }

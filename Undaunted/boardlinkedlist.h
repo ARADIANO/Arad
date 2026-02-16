@@ -5,12 +5,13 @@
 #include "player.h"
 #include <QString>
 #include <map>
+#include <set>
+#include <vector>
 
 class BoardLinkedList {
-    CellNode* head;
-    std::map<QString, Cell*> cellMap;
-
-    void establishConnections();
+private:
+    std::map<Cell*, std::set<Cell*>> cellMap;
+    std::vector<Cell*> cellsInOrder;
 
 public:
     BoardLinkedList();
@@ -18,10 +19,17 @@ public:
 
     bool loadMap(const QString &mapName);
     bool loadScenario(const QString &scenarioName, Player* playerA, Player* playerB);
-    CellNode* getHead() const { return head; }
-    Cell* findCell(const QString &id) const;
-    void clear();
 
+    std::vector<Cell*> getAllCells() const;
+    Cell* findCell(const QString &id) const;
+    std::vector<Cell*> BFSsearch(const QString &startId, const QString &targetId);
+
+    const std::vector<Cell*>& getCellsInOrder() const { return cellsInOrder; }
+
+    std::set<Cell*> getNeighbors(Cell* cell) const;
+    bool hasCell(const QString &id) const;
+    int size() const;
+    void clear();
 };
 
-#endif
+#endif // BOARDLINKEDLIST_H

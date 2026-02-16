@@ -32,12 +32,21 @@ void MainWindow::handleLoginSuccess(const QString &p1Name, const QString &p2Name
     qDebug() << "Initializing Game Session...";
     qDebug() << "Player A:" << p1Name << "| Player B:" << p2Name << "| Map:" << mapName;
 
-    playerA = std::make_unique<Player>(p1Name);
-    playerB = std::make_unique<Player>(p2Name);
+    playerA = std::make_unique<Player>(p1Name, A);
+    playerB = std::make_unique<Player>(p2Name, B);
 
     boardPage->loadMap(mapName);
 
-    QString scenarioFile = "map_agent" + mapName.right(1);
+    QString mapNumber;
+    if (mapName.startsWith("map")) {
+        mapNumber = mapName.right(1);
+    } else {
+        mapNumber = mapName;
+    }
+
+    QString scenarioFile = "scenario" + mapNumber;
+
+    qDebug() << "scenario file name: " << scenarioFile;
 
     bool scenarioLoaded = boardPage->getLinkedList().loadScenario(
         scenarioFile,
@@ -47,7 +56,6 @@ void MainWindow::handleLoginSuccess(const QString &p1Name, const QString &p2Name
 
     if (scenarioLoaded) {
         boardPage->updateVisuals();
-
         stackedWidget->setCurrentIndex(2);
         qDebug() << "Game Started Successfully.";
     } else {

@@ -1,12 +1,18 @@
 #include "player.h"
 #include <algorithm>
 #include <random>
-#include <ctime>
+#include <optional>
 
-Player::Player(QString playerName)
-    : m_name(playerName), m_controlledCellsCount(0) {}
+Player::Player(QString playerName, Players type)
+    : m_name(playerName),
+    m_type_id(type),
+    scout_piece(nullptr),
+    sniper_piece(nullptr),
+    sergeant_piece(nullptr),
+    m_controlledCellsCount(0) {}
 
-void Player::addCardToDeck(QString agentType) {
+
+void Player::addCardToDeck(enum Agents agentType) {
     m_deck.push_back(agentType);
 }
 
@@ -16,46 +22,125 @@ void Player::shuffleDeck() {
     std::shuffle(m_deck.begin(), m_deck.end(), g);
 }
 
-QString Player::playTopCard() {
-    if (m_deck.empty()) return "";
+std::optional<enum Agents> Player::playTopCard() {
+    if (m_deck.empty()) {
+        return std::nullopt;
+    }
 
-    QString currentCard = m_deck.front();
+    enum Agents currentCard = m_deck.front();
     m_deck.pop_front();
     m_deck.push_back(currentCard);
 
     return currentCard;
 }
 
-void Player::removeCardPermanently(QString agentType) {
+void Player::removeCardPermanently(enum Agents agentType) {
     auto it = std::find(m_deck.begin(), m_deck.end(), agentType);
     if (it != m_deck.end()) {
         m_deck.erase(it);
     }
 }
 
-void Player::deployPiece(std::shared_ptr<Agent> piece) {
-    m_activePieces.push_back(piece);
+
+void Player::deployScout(std::unique_ptr<Scout> scout) {
+    scout_piece = std::move(scout);
 }
 
-void Player::destroyPiece(QString agentType) {
-    m_activePieces.erase(
-        std::remove_if(m_activePieces.begin(), m_activePieces.end(),
-                       [&](std::shared_ptr<Agent> p) { return p->getType() == agentType; }),
-        m_activePieces.end()
-        );
+void Player::deploySniper(std::unique_ptr<Sniper> sniper) {
+    sniper_piece = std::move(sniper);
 }
 
-std::shared_ptr<Agent> Player::findPiece(QString agentType) {
-    for (auto& piece : m_activePieces) {
-        if (piece->getType() == agentType) return piece;
+void Player::deploySergeant(std::unique_ptr<Sergeant> sergeant) {
+    sergeant_piece = std::move(sergeant);
+}
+
+Scout* Player::getScout() const {
+    return scout_piece.get();
+}
+
+Sniper* Player::getSniper() const {
+    return sniper_piece.get();
+}
+
+Sergeant* Player::getSergeant() const {
+    return sergeant_piece.get();
+}
+
+void Player::destroyPiece(enum Agents agentType) {
+    switch(agentType) {
+    case SCOUT:
+        scout_piece.reset();
+        break;
+    case SNIPER:
+        sniper_piece.reset();
+        break;
+    case SERGEANT:
+        sergeant_piece.reset();
+        break;
+    }
+}
+
+std::shared_ptr<Agent> Player::findPiece(enum Agents agentType) {
+    switch(agentType) {
+    case SCOUT:
+        if (scout_piece) {
+            return std::shared_ptr<Agent>(scout_piece.get(), [](Agent*){});
+        }
+        break;
+    case SNIPER:
+        if (sniper_piece) {
+            return std::shared_ptr<Agent>(sniper_piece.get(), [](Agent*){});
+        }
+        break;
+    case SERGEANT:
+        if (sergeant_piece) {
+            return std::shared_ptr<Agent>(sergeant_piece.get(), [](Agent*){});
+        }
+        break;
     }
     return nullptr;
 }
 
+
 bool Player::hasLost() const {
-    return m_activePieces.empty();
+    return !scout_piece && !sniper_piece && !sergeant_piece;
 }
 
 bool Player::hasWon() const {
     return m_controlledCellsCount >= 7;
+}
+
+
+void Player::incrementControl() {
+    m_controlledCellsCount++;
+}
+
+void Player::decrementControl() {
+    m_controlledCellsCount = std::max(0, m_controlledCellsCount - 1);
+}
+
+void Player::setControlCount(int count) {
+    m_controlledCellsCount = count;
+}
+
+
+bool Player::hasPiece(enum Agents agentType) const {
+    switch(agentType) {
+    case SCOUT:   return scout_piece != nullptr;
+    case SNIPER:  return sniper_piece != nullptr;
+    case SERGEANT: return sergeant_piece != nullptr;
+    default:      return false;
+    }
+}
+
+QString Player::getTypeIdString() const {
+    return (m_type_id == A) ? "A" : "B";
+}
+
+int Player::getTotalPiecesCount() const {
+    int count = 0;
+    if (scout_piece) count++;
+    if (sniper_piece) count++;
+    if (sergeant_piece) count++;
+    return count;
 }

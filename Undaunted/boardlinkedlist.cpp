@@ -1,42 +1,89 @@
 #include "boardlinkedlist.h"
 #include <QFile>
+#include <algorithm>
+#include <queue>
 #include <QTextStream>
 #include <QDebug>
+#include <set>
 
-BoardLinkedList::BoardLinkedList() : head(nullptr) {}
-BoardLinkedList::~BoardLinkedList() { clear(); }
+BoardLinkedList::BoardLinkedList() {}
+
+BoardLinkedList::~BoardLinkedList() {
+    clear();
+}
+
+void BoardLinkedList::clear() {
+    for (auto& pair : cellMap) {
+        delete pair.first;
+    }
+    cellMap.clear();
+    cellsInOrder.clear();
+}
+
+Agents stringToAgentType(const QString& type) {
+    if (type == "Scout") return SCOUT;
+    if (type == "Sniper") return SNIPER;
+    if (type == "Sergeant" || type == "Seargeant") return SERGEANT;
+    return SCOUT;
+}
 
 bool BoardLinkedList::loadMap(const QString &mapName) {
     clear();
+
     QString filePath = ":/maps/" + mapName + ".txt";
     QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        qDebug() << "Error opening map file:" << filePath;
+        return false;
+    }
 
     QTextStream in(&file);
-    CellNode* last = nullptr;
+    std::vector<std::vector<Cell*>> grid;
+
     while (!in.atEnd()) {
         QString line = in.readLine().trimmed();
         if (line.isEmpty()) continue;
+
         QStringList parts = line.split("|", Qt::SkipEmptyParts);
+        std::vector<Cell*> currentRow;
+
         for (const QString &p : parts) {
             QStringList data = p.trimmed().split(":");
             if (data.size() != 2) continue;
+
             Cell* newCell = new Cell(data[0], data[1].toInt());
-            CellNode* node = new CellNode(*newCell);
-            cellMap[newCell->id()] = &(node->data);
-            if (!head) { head = node; last = node; }
-            else { last->next = node; last = node; }
+
+            cellsInOrder.push_back(newCell);
+            currentRow.push_back(newCell);
         }
+        grid.push_back(currentRow);
     }
-    establishConnections();
-    return true;
+    file.close();
+
+    for (Cell* cell : cellsInOrder) {
+        cellMap[cell] = std::set<Cell*>();
+    }
+
+
+    return !cellMap.empty();
 }
 
 bool BoardLinkedList::loadScenario(const QString &scenarioName, Player* playerA, Player* playerB) {
-    QString filePath = ":/maps/" + scenarioName + ".txt";
+    QString filePath;
+
+    if (scenarioName.startsWith("scenario")) {
+        filePath = ":/maps/" + scenarioName + ".txt";
+    } else if (scenarioName.startsWith("map_agent")) {
+        filePath = ":/maps/" + scenarioName + ".txt";
+    } else {
+        filePath = ":/maps/scenario" + scenarioName + ".txt";
+    }
+
+    qDebug() << "Attempting to load scenario from:" << filePath;
+
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        qDebug() << "Scenario file not found: " << filePath;
+        qDebug() << "Scenario file not found:" << filePath;
         return false;
     }
 
@@ -52,72 +99,160 @@ bool BoardLinkedList::loadScenario(const QString &scenarioName, Player* playerA,
         QStringList secondSplit = firstSplit[1].split(",");
         if (secondSplit.size() < 2) continue;
 
-        char owner = secondSplit[0].trimmed().toStdString()[0];
+        QString ownerStr = secondSplit[0].trimmed().toUpper();
+        char ownerChar = ownerStr[0].toLatin1();
         QString typeOrAction = secondSplit[1].trimmed();
 
         Cell* targetCell = findCell(cellId);
-        if (!targetCell) continue;
+        if (!targetCell) {
+            qDebug() << "Cell not found:" << cellId;
+            continue;
+        }
 
-        Player* ownerPlayer = (owner == 'A') ? playerA : playerB;
+        Player* ownerPlayer = (ownerChar == 'A') ? playerA : playerB;
 
         if (typeOrAction == "Mark") {
-            targetCell->setMark(owner);
+            if (ownerChar == 'A')
+                targetCell->setMarkedA(true);
+            else if (ownerChar == 'B')
+                targetCell->setMarkedB(true);
+
+            qDebug() << "Cell" << cellId << "for player" << ownerChar << "Marked.";
         }
         else if (typeOrAction == "Control") {
-            targetCell->setControl(owner);
-            ownerPlayer->incrementControl();
+            std::shared_ptr<Player> playerPtr;
+            if (ownerChar == 'A') {
+                playerPtr = std::shared_ptr<Player>(playerA, [](Player*){});
+                playerA->incrementControl();
+            } else {
+                playerPtr = std::shared_ptr<Player>(playerB, [](Player*){});
+                playerB->incrementControl();
+            }
+
+            targetCell->setControl(playerPtr);
+            qDebug() << "Cell" << cellId << "controled by" << ownerChar;
         }
         else {
             std::shared_ptr<Agent> agent = nullptr;
-            if (typeOrAction == "Sniper") agent = std::make_shared<Sniper>(owner);
-            else if (typeOrAction == "Scout") agent = std::make_shared<Scout>(owner);
-            else if (typeOrAction == "Seargeant") agent = std::make_shared<Sergeant>(owner);
+
+            if (typeOrAction == "Scout") {
+                agent = std::make_shared<Scout>(ownerChar);
+            }
+            else if (typeOrAction == "Sniper") {
+                agent = std::make_shared<Sniper>(ownerChar);
+            }
+            else if (typeOrAction == "Sergeant" || typeOrAction == "Seargeant") {
+                agent = std::make_shared<Sergeant>(ownerChar);
+            }
 
             if (agent) {
                 targetCell->setAgent(agent);
                 agent->setCell(targetCell);
-                ownerPlayer->deployPiece(agent);
 
+                Agents agentType = stringToAgentType(typeOrAction);
                 int cardsToAdd = (typeOrAction == "Scout") ? 4 : 3;
-                for(int i=0; i<cardsToAdd; ++i) ownerPlayer->addCardToDeck(typeOrAction);
+                for(int i = 0; i < cardsToAdd; ++i) {
+                    ownerPlayer->addCardToDeck(agentType);
+                }
+
+                qDebug() << "agent" << typeOrAction << "for player" << ownerChar
+                         << "on cell" << cellId;
             }
         }
     }
+
     playerA->shuffleDeck();
     playerB->shuffleDeck();
+
+    file.close();
+    qDebug() << "Scenario successfully loaded:" << scenarioName;
     return true;
 }
 
 Cell* BoardLinkedList::findCell(const QString &id) const {
-    auto it = cellMap.find(id);
-    return (it != cellMap.end()) ? it->second : nullptr;
-}
-
-void BoardLinkedList::establishConnections() {
-    for (auto const& [id, cell] : cellMap) {
-        QString prefix = id.left(1);
-        int num = id.mid(1).toInt();
-        QString otherPrefix = (prefix == "A") ? "B" : "A";
-
-        if (Cell* n = findCell(prefix + QString::number(num + 1))) cell->addNeighbor(n);
-        if (Cell* n = findCell(prefix + QString::number(num - 1))) cell->addNeighbor(n);
-        if (Cell* n = findCell(otherPrefix + QString::number(num))) cell->addNeighbor(n);
-
-        if (prefix == "A") {
-            if (Cell* n = findCell("B" + QString::number(num - 1))) cell->addNeighbor(n);
-        } else {
-            if (Cell* n = findCell("A" + QString::number(num + 1))) cell->addNeighbor(n);
+    for (auto& pair : cellMap) {
+        if (pair.first->getId() == id) {
+            return pair.first;
         }
     }
+    return nullptr;
 }
 
-void BoardLinkedList::clear() {
-    CellNode* current = head;
-    while (current) {
-        CellNode* temp = current;
-        current = current->next;
-        delete temp;
+std::vector<Cell*> BoardLinkedList::BFSsearch(const QString &startId, const QString &targetId) {
+    Cell* start = findCell(startId);
+    Cell* target = findCell(targetId);
+
+    if (!start || !target) {
+        qDebug() << "Error in BFS: Start or destination cell not found";
+        return {};
     }
-    head = nullptr;
-    cellMap.clear();
+
+    std::queue<Cell*> q;
+    std::map<Cell*, Cell*> parent;
+    std::set<Cell*> visited;
+
+    q.push(start);
+    visited.insert(start);
+    parent[start] = nullptr;
+
+    bool found = false;
+
+    while (!q.empty() && !found) {
+        Cell* curr = q.front();
+        q.pop();
+
+        if (curr->getId() == targetId) {
+            found = true;
+            break;
+        }
+
+        auto it = cellMap.find(curr);
+        if (it != cellMap.end()) {
+            for (Cell* neighbor : it->second) {
+                if (visited.find(neighbor) == visited.end()) {
+                    visited.insert(neighbor);
+                    parent[neighbor] = curr;
+                    q.push(neighbor);
+                }
+            }
+        }
+    }
+
+    std::vector<Cell*> path;
+    if (found) {
+        for (Cell* v = target; v != nullptr; v = parent[v]) {
+            path.push_back(v);
+        }
+        std::reverse(path.begin(), path.end());
+
+        qDebug() << "The path was found with" << path.size() << "cells";
+    } else {
+        qDebug() << "A path between" << startId << "and" << targetId << "not found";
+    }
+
+    return path;
+}
+
+std::vector<Cell*> BoardLinkedList::getAllCells() const {
+    std::vector<Cell*> cells;
+    for (auto& pair : cellMap) {
+        cells.push_back(pair.first);
+    }
+    return cells;
+}
+
+std::set<Cell*> BoardLinkedList::getNeighbors(Cell* cell) const {
+    auto it = cellMap.find(cell);
+    if (it != cellMap.end()) {
+        return it->second;
+    }
+    return {};
+}
+
+bool BoardLinkedList::hasCell(const QString &id) const {
+    return findCell(id) != nullptr;
+}
+
+int BoardLinkedList::size() const {
+    return cellMap.size();
 }

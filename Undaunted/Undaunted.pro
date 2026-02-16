@@ -35,8 +35,8 @@ RESOURCES += \
     resources.qrc
 
 FORMS += \
-    MapSelectionDialog.ui \
     boardwindow.ui \
     loginwindow.ui \
     mainwindow.ui \
+    mapselectiondialog.ui \
     splashwindow.ui

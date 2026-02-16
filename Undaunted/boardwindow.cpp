@@ -2,6 +2,7 @@
 #include "ui_boardwindow.h"
 #include <QLabel>
 #include <QVBoxLayout>
+#include <QDebug>
 
 BoardWindow::BoardWindow(QWidget *parent)
     : QWidget(parent)
@@ -33,16 +34,17 @@ void BoardWindow::updateVisuals() {
         delete item;
     }
 
-    CellNode* node = m_boardLinkedList.getHead();
+    const std::vector<Cell*>& cells = m_boardLinkedList.getCellsInOrder();
+
     int row = 0, col = 0;
     QString currentLetter;
 
-    while (node) {
-        Cell& cellData = node->data;
-        QString letter = cellData.id().left(1);
+    for (Cell* cell : cells) {
+        QString letter = cell->getId().left(1);
 
-        if (currentLetter.isEmpty()) currentLetter = letter;
-        if (letter != currentLetter) {
+        if (currentLetter.isEmpty()) {
+            currentLetter = letter;
+        } else if (letter != currentLetter) {
             row++;
             col = 0;
             currentLetter = letter;
@@ -51,11 +53,17 @@ void BoardWindow::updateVisuals() {
         int visualCol = (letter == "B") ? (col * 2 + 1) : (col * 2);
 
         QString info = "";
-        if (cellData.agent()) {
-            info = "<b style='font-size: 12px;'>" + cellData.agent()->getType() + "</b>";
-            info += "<br><small>HP: " + QString::number(cellData.agent()->getHP()) + "</small>";
+        if (cell->agent()) {
+            info = "<b style='font-size: 12px;'>";
+            switch(cell->agent()->getType()) {
+            case SCOUT: info += "Scout"; break;
+            case SNIPER: info += "Sniper"; break;
+            case SERGEANT: info += "Sergeant"; break;
+            }
+            info += "</b>";
+            info += "<br><small>HP: " + QString::number(cell->agent()->getHP()) + "</small>";
         } else {
-            info = "🛡️ " + QString::number(cellData.landShield());
+            info = "🛡️ " + QString::number(cell->landShield());
         }
 
         QLabel* lbl = new QLabel(info, this);
@@ -66,18 +74,20 @@ void BoardWindow::updateVisuals() {
         QString textColor = "white";
         QString borderStyle = "2px solid rgba(255,255,255,0.1)";
 
-        if (cellData.isMarked('A')) bgColor = "#2980b9";
-        if (cellData.isMarked('B')) bgColor = "#c0392b";
-        if (cellData.isMarked('A') && cellData.isMarked('B')) bgColor = "#8e44ad";
+        if (cell->isMarkedA()) bgColor = "#2980b9";
+        if (cell->isMarkedB()) bgColor = "#c0392b";
+        if (cell->isMarkedA() && cell->isMarkedB()) bgColor = "#8e44ad";
 
-        if (cellData.controlledBy() == 'A') {
-            borderStyle = "5px solid #00d2ff";
-        } else if (cellData.controlledBy() == 'B') {
-            borderStyle = "5px solid #ff4b2b";
+        if (cell->controlledBy()) {
+            if (cell->controlledBy()->getTypeId() == A) {
+                borderStyle = "5px solid #00d2ff";
+            } else if (cell->controlledBy()->getTypeId() == B) {
+                borderStyle = "5px solid #ff4b2b";
+            }
         }
 
-        if (cellData.agent()) {
-            if (cellData.agent()->getOwner() == 'A') textColor = "#00d2ff";
+        if (cell->agent()) {
+            if (cell->agent()->getOwner() == 'A') textColor = "#00d2ff";
             else textColor = "#ff4b2b";
         }
 
@@ -91,11 +101,14 @@ void BoardWindow::updateVisuals() {
                                "}"
                                ).arg(bgColor).arg(textColor).arg(borderStyle));
 
-        lbl->setToolTip("Cell: " + cellData.id());
+        lbl->setToolTip("Cell: " + cell->getId());
 
         grid->addWidget(lbl, row, visualCol, 1, 2);
 
         col++;
-        node = node->next;
     }
+}
+
+BoardLinkedList& BoardWindow::getLinkedList() {
+    return m_boardLinkedList;
 }
