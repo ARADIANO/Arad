@@ -94,11 +94,22 @@ QString GameControl::getMiddleInfo() const
     return info;
 }
 
-int GameControl::rollDice()
+int GameControl::rollDice(const int timesRoll)
 {
-    std::uniform_int_distribution<> dis(1, 10);
-    m_lastDiceResult = dis(m_rng);
-    emit diceRolled(m_lastDiceResult);
+    int maxResult = 0;
+
+    for (int i = 0; i < timesRoll; i++) {
+        std::uniform_int_distribution<> dis(1, 10);
+        int currentRoll = dis(m_rng);
+
+        if (currentRoll > maxResult) {
+            maxResult = currentRoll;
+        }
+
+        emit diceRolled(currentRoll);
+    }
+
+    m_lastDiceResult = maxResult;
     return m_lastDiceResult;
 }
 
@@ -144,15 +155,14 @@ void GameControl::checkWinCondition()
     }
 }
 
-bool GameControl::validateAction(Agent* agent, Agents expectedType)
+bool GameControl::validateAction(Agent* agent)
 {
     if (!agent) {
         qDebug() << "Agent is null!";
         return false;
     }
 
-    char expectedOwner = (m_currentTurn == A) ? 'A' : 'B';
-    if (agent->getOwner() != expectedOwner) {
+    if (agent->getOwner() != m_currentTurn) {
         qDebug() << "This agent does not belong to you!";
         return false;
     }
@@ -167,7 +177,7 @@ bool GameControl::validateAction(Agent* agent, Agents expectedType)
 
 void GameControl::moveAgent(Agent* agent, Cell* target)
 {
-    if (!validateAction(agent, agent->getType())) return;
+    if (!validateAction(agent)) return;
 
     if (!agent->canMoveTo(target)) {
         qDebug() << "Cannot move to this cell!";
@@ -186,10 +196,9 @@ void GameControl::moveAgent(Agent* agent, Cell* target)
 
 void GameControl::attack(Agent* attacker, Agent* defender)
 {
-    if (!validateAction(attacker, attacker->getType())) return;
+    if (!validateAction(attacker)) return;
 
-    char expectedDefenderOwner = (m_currentTurn == A) ? 'B' : 'A';
-    if (defender->getOwner() != expectedDefenderOwner) {
+    if (defender->getOwner() != m_currentTurn) {
         qDebug() << "Cannot attack your own piece!";
         return;
     }
@@ -197,24 +206,12 @@ void GameControl::attack(Agent* attacker, Agent* defender)
     int attackModifier = calculateAttackModifier(attacker, defender);
     qDebug() << "Attack modifier:" << attackModifier;
 
-    int diceCount = attacker->getAttackDices();
-    bool attackSuccessful = false;
-
-    for (int i = 0; i < diceCount; i++) {
-        int diceResult = rollDice();
-        qDebug() << "Dice" << i+1 << "result:" << diceResult;
-
-        if (diceResult >= attackModifier) {
-            attackSuccessful = true;
-            break;
-        }
-    }
+    bool attackSuccessful = (rollDice(attacker->getAttackDices())>=attackModifier);
 
     if (attackSuccessful) {
         qDebug() << "Attack successful!";
 
-        Players defenderPlayer = (defender->getOwner() == 'A') ? A : B;
-        Player* defPlayer = (defenderPlayer == A) ? m_playerA.get() : m_playerB.get();
+        Player* defPlayer = (defender->getOwner() == A) ? m_playerA.get() : m_playerB.get();
 
         defPlayer->removeCardPermanently(defender->getType());
 
@@ -235,7 +232,7 @@ void GameControl::attack(Agent* attacker, Agent* defender)
 
 void GameControl::scoutAction(Agent* scout, Cell* target)
 {
-    if (!validateAction(scout, SCOUT)) return;
+    if (!validateAction(scout)) return;
 
     if (scout->currentCell() != target) {
         qDebug() << "Scout must be on the target cell to scout it!";
@@ -255,7 +252,7 @@ void GameControl::scoutAction(Agent* scout, Cell* target)
 
 void GameControl::controlAction(Agent* sergeant, Cell* target)
 {
-    if (!validateAction(sergeant, SERGEANT)) return;
+    if (!validateAction(sergeant)) return;
 
     if (sergeant->currentCell() != target) {
         qDebug() << "Sergeant must be on the target cell to control it!";
@@ -286,7 +283,7 @@ void GameControl::controlAction(Agent* sergeant, Cell* target)
 
 void GameControl::releaseAction(Agent* sergeant, Cell* target)
 {
-    if (!validateAction(sergeant, SERGEANT)) return;
+    if (!validateAction(sergeant)) return;
 
     if (sergeant->currentCell() != target) {
         qDebug() << "Sergeant must be on the target cell to release it!";

@@ -38,7 +38,7 @@ public:
 
     int calculateAttackModifier(Agent* attacker, Agent* defender);
 
-    int rollDice();
+    int rollDice(const int timesRoll);
 
     void checkWinCondition();
 
@@ -60,7 +60,7 @@ public slots:
     void releaseAction(Agent* sergeant, Cell* target);
 
 private:
-    bool validateAction(Agent* agent, Agents expectedType);
+    bool validateAction(Agent* agent);
     void endTurnInternal();
 };
 

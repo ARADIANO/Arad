@@ -515,8 +515,8 @@ void BoardWindow::highlightAttackableTargets(Agent* agent)
 {
     if (!agent) return;
 
-    char myOwner = agent->getOwner();
-    char enemyOwner = (myOwner == 'A') ? 'B' : 'A';
+    Players myOwner = agent->getOwner();
+    Players enemyOwner = (myOwner == A) ? B : A;
 
     for (Cell* cell : m_boardLinkedList.getAllCells()) {
         if (cell->agent() && cell->agent()->getOwner() == enemyOwner) {
@@ -534,10 +534,10 @@ void BoardWindow::highlightScoutableCells(Agent* agent)
     if (!agent || !agent->currentCell()) return;
 
     Cell* currentCell = agent->currentCell();
-    char owner = agent->getOwner();
+    enum Players owner = agent->getOwner();
 
-    if ((owner == 'A' && !currentCell->isMarkedA()) ||
-        (owner == 'B' && !currentCell->isMarkedB())) {
+    if ((owner == A && !currentCell->isMarkedA()) ||
+        (owner == B && !currentCell->isMarkedB())) {
         QLabel* label = m_cellLabels[currentCell->getId()];
         if (label) {
             label->setStyleSheet(label->styleSheet() +
@@ -566,10 +566,10 @@ void BoardWindow::highlightReleasableCells(Agent* agent)
     if (!agent || !agent->currentCell()) return;
 
     Cell* currentCell = agent->currentCell();
-    char myOwner = agent->getOwner();
+    enum Players myOwner = agent->getOwner();
 
     if (currentCell->controlledBy() &&
-        currentCell->controlledBy()->getTypeId() != ((myOwner == 'A') ? A : B) &&
+        currentCell->controlledBy()->getTypeId() != (myOwner == A) &&
         !currentCell->agent()) {
         QLabel* label = m_cellLabels[currentCell->getId()];
         if (label) {
@@ -615,7 +615,7 @@ void BoardWindow::onMoveClicked()
 
         if (cell->agent()) {
             Agent* agent = cell->agent().get();
-            if (agent->getOwner() == (m_gameControl->currentPlayerId() == A ? 'A' : 'B') &&
+            if (agent->getOwner() == m_gameControl->currentPlayerId() &&
                 agent->getType() == m_gameControl->currentCard()) {
                 QLabel* label = it.value();
                 label->setStyleSheet(label->styleSheet() +
@@ -665,7 +665,7 @@ void BoardWindow::onCellClicked(const QString& cellId)
     if (m_currentAction == "move") {
         if (!m_selectedAgent && cell->agent()) {
             Agent* agent = cell->agent().get();
-            if (agent->getOwner() == (m_gameControl->currentPlayerId() == A ? 'A' : 'B') &&
+            if (agent->getOwner() == m_gameControl->currentPlayerId() &&
                 agent->getType() == m_gameControl->currentCard()) {
                 m_selectedAgent = agent;
                 showMessage("Now select a destination cell");
@@ -680,7 +680,7 @@ void BoardWindow::onCellClicked(const QString& cellId)
     else if (m_currentAction == "attack") {
         if (!m_selectedAgent && cell->agent()) {
             Agent* agent = cell->agent().get();
-            if (agent->getOwner() == (m_gameControl->currentPlayerId() == A ? 'A' : 'B') &&
+            if (agent->getOwner() == m_gameControl->currentPlayerId() &&
                 agent->getType() == m_gameControl->currentCard()) {
                 m_selectedAgent = agent;
                 showMessage("Now select a target to attack");
@@ -699,7 +699,7 @@ void BoardWindow::onCellClicked(const QString& cellId)
         if (!m_selectedAgent && cell->agent()) {
             Agent* agent = cell->agent().get();
             if (agent->getType() == SCOUT &&
-                agent->getOwner() == (m_gameControl->currentPlayerId() == A ? 'A' : 'B')) {
+                agent->getOwner() == m_gameControl->currentPlayerId()) {
                 m_selectedAgent = agent;
                 showMessage("Click on the cell you want to scout");
                 highlightScoutableCells(agent);
@@ -714,7 +714,7 @@ void BoardWindow::onCellClicked(const QString& cellId)
         if (!m_selectedAgent && cell->agent()) {
             Agent* agent = cell->agent().get();
             if (agent->getType() == SERGEANT &&
-                agent->getOwner() == (m_gameControl->currentPlayerId() == A ? 'A' : 'B')) {
+                agent->getOwner() == m_gameControl->currentPlayerId()) {
                 m_selectedAgent = agent;
                 showMessage("Click on the cell you want to control");
                 highlightControllableCells(agent);
@@ -729,7 +729,7 @@ void BoardWindow::onCellClicked(const QString& cellId)
         if (!m_selectedAgent && cell->agent()) {
             Agent* agent = cell->agent().get();
             if (agent->getType() == SERGEANT &&
-                agent->getOwner() == (m_gameControl->currentPlayerId() == A ? 'A' : 'B')) {
+                agent->getOwner() == m_gameControl->currentPlayerId()) {
                 m_selectedAgent = agent;
                 showMessage("Click on the cell you want to release");
                 highlightReleasableCells(agent);
