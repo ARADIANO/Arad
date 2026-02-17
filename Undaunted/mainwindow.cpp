@@ -7,7 +7,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    setWindowTitle("Undaunted: North Africa - Phase 2");
+    setWindowTitle("Undaunted");
 
     stackedWidget = new QStackedWidget(this);
     setCentralWidget(stackedWidget);
@@ -43,10 +43,7 @@ void MainWindow::handleLoginSuccess(const QString &p1Name, const QString &p2Name
     } else {
         mapNumber = mapName;
     }
-
     QString scenarioFile = "scenario" + mapNumber;
-
-    qDebug() << "scenario file name: " << scenarioFile;
 
     bool scenarioLoaded = boardPage->getLinkedList().loadScenario(
         scenarioFile,
@@ -55,8 +52,15 @@ void MainWindow::handleLoginSuccess(const QString &p1Name, const QString &p2Name
         );
 
     if (scenarioLoaded) {
+        // ساخت GameControl
+        auto gameCtrl = std::make_unique<GameControl>(std::move(playerA), std::move(playerB),
+                                                      &boardPage->getLinkedList(), this);
+        boardPage->setGameControl(gameCtrl.get());
+        m_gameControl = std::move(gameCtrl);
+
         boardPage->updateVisuals();
         stackedWidget->setCurrentIndex(2);
+        m_gameControl->startGame();
         qDebug() << "Game Started Successfully.";
     } else {
         qDebug() << "Error: Could not load scenario file:" << scenarioFile;

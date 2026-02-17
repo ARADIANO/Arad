@@ -110,6 +110,10 @@ bool Player::hasWon() const {
     return m_controlledCellsCount >= 7;
 }
 
+bool Player::hasCardsOfType(enum Agents agentType) const
+{
+    return std::find(m_deck.begin(), m_deck.end(), agentType) != m_deck.end();
+}
 
 void Player::incrementControl() {
     m_controlledCellsCount++;

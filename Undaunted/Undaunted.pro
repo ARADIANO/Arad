@@ -8,6 +8,7 @@ SOURCES += \
         agent.cpp \
         boardlinkedlist.cpp \
         boardwindow.cpp \
+        gamecontrol.cpp \
         loginwindow.cpp \
         main.cpp \
         mainwindow.cpp \
@@ -20,6 +21,7 @@ HEADERS += \
     boardlinkedlist.h \
     boardwindow.h \
     cell.h \
+    gamecontrol.h \
     loginwindow.h \
     mainwindow.h \
     mapselectiondialog.h \

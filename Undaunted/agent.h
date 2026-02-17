@@ -33,12 +33,17 @@ public:
 
     virtual bool canMoveTo(Cell* target) = 0;
     virtual int getAttackDices() const { return m_diceCount; }
+    virtual bool canPerformScout() const { return false; }
+    virtual bool canPerformControl() const { return false; }
+    virtual bool canPerformRelease() const { return false; }
 };
 
 class Scout : public Agent {
 public:
     Scout(char owner) : Agent(SCOUT, owner, 5, 1) {}
     bool canMoveTo(Cell* target) override;
+    bool canPerformScout() const { return true; }
+
 };
 
 class Sniper : public Agent {
@@ -52,6 +57,8 @@ class Sergeant : public Agent {
 public:
     Sergeant(char owner) : Agent(SERGEANT, owner, 3, 1) {}
     bool canMoveTo(Cell* target) override;
+    bool canPerformControl() const { return true; }
+    bool canPerformRelease() const { return true; }
 };
 
 #endif // AGENT_H

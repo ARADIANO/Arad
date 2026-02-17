@@ -51,6 +51,8 @@ public:
     bool hasLost() const;
     bool hasWon() const;
 
+    bool hasCardsOfType(enum Agents agentType) const;
+
     bool hasPiece(enum Agents agentType) const;
     QString getTypeIdString() const;
     int getTotalPiecesCount() const;

@@ -25,6 +25,7 @@ private slots:
     void handleLoginSuccess(const QString &p1Name, const QString &p2Name, const QString &mapName);
 
 private:
+    std::unique_ptr<GameControl> m_gameControl;
     Ui::MainWindow *ui;
     QStackedWidget *stackedWidget;
 
