@@ -3,13 +3,15 @@
 #include <random>
 #include <optional>
 
-Player::Player(QString playerName, Players type)
+Player::Player(QString playerName, Players id)
     : m_name(playerName),
-    m_type_id(type),
-    scout_piece(nullptr),
-    sniper_piece(nullptr),
-    sergeant_piece(nullptr),
-    m_controlledCellsCount(0) {}
+    m_type_id(id),
+    m_controlledCellsCount(0)
+{
+    scout_piece = std::make_unique<Scout>(id);
+    sniper_piece= std::make_unique<Sniper>(id);
+    sergeant_piece= std::make_unique<Sergeant>(id);
+}
 
 
 void Player::addCardToDeck(enum Agents agentType) {

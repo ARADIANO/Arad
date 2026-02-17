@@ -23,6 +23,7 @@ public:
     std::vector<Cell*> getAllCells() const;
     Cell* findCell(const QString &id) const;
     std::vector<Cell*> BFSsearch(const QString &startId, const QString &targetId);
+    std::vector<Cell*> BFSsearch(Cell *startCell, Cell *targetCell);
 
     const std::vector<Cell*>& getCellsInOrder() const { return cellsInOrder; }
 

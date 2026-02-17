@@ -11,6 +11,14 @@
 class GameControl : public QObject
 {
     Q_OBJECT
+    std::unique_ptr<Player> m_playerA;
+    std::unique_ptr<Player> m_playerB;
+    BoardLinkedList* m_board;
+    Players m_currentTurn;
+    Agents m_currentCard;
+    int m_lastDiceResult;
+    std::mt19937 m_rng;
+
 public:
     explicit GameControl(std::unique_ptr<Player> playerA,
                          std::unique_ptr<Player> playerB,
@@ -25,6 +33,8 @@ public:
 
     QString getPlayerInfo(Players player) const;
     QString getMiddleInfo() const;
+
+
 
     int calculateAttackModifier(Agent* attacker, Agent* defender);
 
@@ -50,14 +60,6 @@ public slots:
     void releaseAction(Agent* sergeant, Cell* target);
 
 private:
-    std::unique_ptr<Player> m_playerA;
-    std::unique_ptr<Player> m_playerB;
-    BoardLinkedList* m_board;
-    Players m_currentTurn;
-    Agents m_currentCard;
-    int m_lastDiceResult;
-    std::mt19937 m_rng;
-
     bool validateAction(Agent* agent, Agents expectedType);
     void endTurnInternal();
 };

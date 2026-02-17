@@ -52,7 +52,6 @@ void MainWindow::handleLoginSuccess(const QString &p1Name, const QString &p2Name
         );
 
     if (scenarioLoaded) {
-        // ساخت GameControl
         auto gameCtrl = std::make_unique<GameControl>(std::move(playerA), std::move(playerB),
                                                       &boardPage->getLinkedList(), this);
         boardPage->setGameControl(gameCtrl.get());

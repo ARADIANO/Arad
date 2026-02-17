@@ -107,14 +107,14 @@ int GameControl::calculateAttackModifier(Agent* attacker, Agent* defender)
     if (!attacker || !defender || !attacker->currentCell() || !defender->currentCell())
         return 0;
 
-    QString startId = attacker->currentCell()->getId();
-    QString targetId = defender->currentCell()->getId();
-
-    std::vector<Cell*> path = m_board->BFSsearch(startId, targetId);
+    std::vector<Cell*> path = m_board->BFSsearch(attacker->currentCell(), defender->currentCell());
 
     if (path.empty()) {
         qDebug() << "No path found between attacker and defender!";
         return 0;
+    }else{
+        for(auto i:path)
+            qDebug()<< "path: "<<i->getId()<<", ";
     }
 
     int totalShield = 0;

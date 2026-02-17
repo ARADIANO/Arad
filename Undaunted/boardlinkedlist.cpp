@@ -64,9 +64,64 @@ bool BoardLinkedList::loadMap(const QString &mapName) {
         cellMap[cell] = std::set<Cell*>();
     }
 
+    for (size_t r = 0; r < grid.size(); ++r) {
+        bool isEvenRow = (r % 2 == 0);
+        for (size_t c = 0; c < grid[r].size(); ++c) {
+            Cell* cell = grid[r][c];
+
+            if (isEvenRow) {
+                if (c > 0)
+                    cellMap[cell].insert(grid[r][c-1]);
+                if (c + 1 < grid[r].size())
+                    cellMap[cell].insert(grid[r][c+1]);
+
+                if (r > 0) {
+                    if (c > 0 && c-1 < grid[r-1].size())
+                        cellMap[cell].insert(grid[r-1][c-1]);
+                    if (c < grid[r-1].size())
+                        cellMap[cell].insert(grid[r-1][c]);
+                }
+
+                if (r + 1 < grid.size()) {
+                    if (c > 0 && c-1 < grid[r+1].size())
+                        cellMap[cell].insert(grid[r+1][c-1]);
+                    if (c < grid[r+1].size())
+                        cellMap[cell].insert(grid[r+1][c]);
+                }
+            } else {
+                if (c > 0)
+                    cellMap[cell].insert(grid[r][c-1]);
+                if (c + 1 < grid[r].size())
+                    cellMap[cell].insert(grid[r][c+1]);
+
+                if (r > 0) {
+                    if (c < grid[r-1].size())
+                        cellMap[cell].insert(grid[r-1][c]);
+                    if (c + 1 < grid[r-1].size())
+                        cellMap[cell].insert(grid[r-1][c+1]);
+                }
+
+                if (r + 1 < grid.size()) {
+                    if (c < grid[r+1].size())
+                        cellMap[cell].insert(grid[r+1][c]);
+                    if (c + 1 < grid[r+1].size())
+                        cellMap[cell].insert(grid[r+1][c+1]);
+                }
+            }
+        }
+    }
+
+    qDebug() << "Neighbors for each cell:";
+    for (auto c : cellMap) {
+        QString neighborList;
+        for (auto c2 : c.second)
+            neighborList += c2->getId() + ", ";
+        qDebug() << c.first->getId() << ": " << neighborList;
+    }
 
     return !cellMap.empty();
 }
+
 
 bool BoardLinkedList::loadScenario(const QString &scenarioName, Player* playerA, Player* playerB) {
     QString filePath;
@@ -136,13 +191,13 @@ bool BoardLinkedList::loadScenario(const QString &scenarioName, Player* playerA,
             std::shared_ptr<Agent> agent = nullptr;
 
             if (typeOrAction == "Scout") {
-                agent = std::make_shared<Scout>(ownerChar);
+                agent = std::make_shared<Scout>(ownerPlayer->getTypeId());
             }
             else if (typeOrAction == "Sniper") {
-                agent = std::make_shared<Sniper>(ownerChar);
+                agent = std::make_shared<Sniper>(ownerPlayer->getTypeId());
             }
             else if (typeOrAction == "Sergeant" || typeOrAction == "Seargeant") {
-                agent = std::make_shared<Sergeant>(ownerChar);
+                agent = std::make_shared<Sergeant>(ownerPlayer->getTypeId());
             }
 
             if (agent) {
@@ -178,11 +233,8 @@ Cell* BoardLinkedList::findCell(const QString &id) const {
     return nullptr;
 }
 
-std::vector<Cell*> BoardLinkedList::BFSsearch(const QString &startId, const QString &targetId) {
-    Cell* start = findCell(startId);
-    Cell* target = findCell(targetId);
-
-    if (!start || !target) {
+std::vector<Cell*> BoardLinkedList::BFSsearch(Cell *startCell, Cell *targetCell) {
+    if (!startCell || !targetCell) {
         qDebug() << "Error in BFS: Start or destination cell not found";
         return {};
     }
@@ -191,9 +243,9 @@ std::vector<Cell*> BoardLinkedList::BFSsearch(const QString &startId, const QStr
     std::map<Cell*, Cell*> parent;
     std::set<Cell*> visited;
 
-    q.push(start);
-    visited.insert(start);
-    parent[start] = nullptr;
+    q.push(startCell);
+    visited.insert(startCell);
+    parent[startCell] = nullptr;
 
     bool found = false;
 
@@ -201,7 +253,7 @@ std::vector<Cell*> BoardLinkedList::BFSsearch(const QString &startId, const QStr
         Cell* curr = q.front();
         q.pop();
 
-        if (curr->getId() == targetId) {
+        if (curr->getId() == targetCell->getId()) {
             found = true;
             break;
         }
@@ -220,17 +272,24 @@ std::vector<Cell*> BoardLinkedList::BFSsearch(const QString &startId, const QStr
 
     std::vector<Cell*> path;
     if (found) {
-        for (Cell* v = target; v != nullptr; v = parent[v]) {
+        for (Cell* v = targetCell; v != nullptr; v = parent[v]) {
             path.push_back(v);
         }
         std::reverse(path.begin(), path.end());
 
         qDebug() << "The path was found with" << path.size() << "cells";
     } else {
-        qDebug() << "A path between" << startId << "and" << targetId << "not found";
+        qDebug() << "A path between" << startCell->getId() << "and" << targetCell->getId() << "not found";
     }
 
     return path;
+}
+
+std::vector<Cell*> BoardLinkedList::BFSsearch(const QString &startId, const QString &targetId) {
+    Cell* start = findCell(startId);
+    Cell* target = findCell(targetId);
+
+    return BFSsearch(start,target);
 }
 
 std::vector<Cell*> BoardLinkedList::getAllCells() const {

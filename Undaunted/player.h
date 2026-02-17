@@ -8,11 +8,6 @@
 #include <optional>
 #include "agent.h"
 
-enum Players {
-    A,
-    B
-};
-
 class Player {
 private:
     QString m_name;
