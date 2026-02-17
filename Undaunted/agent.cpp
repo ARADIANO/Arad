@@ -24,7 +24,7 @@ bool Sniper::canMoveTo(Cell* target) {
 bool Sergeant::canMoveTo(Cell* target) {
     if (!target) return false;
 
-    if (this->getOwner() == B) {
+    if (this->getOwner() == A) {
         return target->isMarkedA();
     } else {
         return target->isMarkedB();

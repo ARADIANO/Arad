@@ -37,7 +37,7 @@ void BoardWindow::setupUI()
     setWindowTitle("Undaunted: Normandy");
 
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(10, 10, 10, 10);
+    mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(10);
 
     QHBoxLayout* topLayout = new QHBoxLayout();
@@ -111,6 +111,8 @@ void BoardWindow::setupUI()
     scrollArea->setWidget(boardContainer);
     mainLayout->addWidget(scrollArea, 1);
 
+
+
     QHBoxLayout* bottomLayout = new QHBoxLayout();
     bottomLayout->setSpacing(10);
 
@@ -170,6 +172,21 @@ void BoardWindow::setupUI()
     bottomLayout->addStretch();
 
     mainLayout->addLayout(bottomLayout);
+
+    messageLabel = new QLabel(this);
+    messageLabel->setStyleSheet(
+        "QLabel {"
+        "  background-color: #34495e;"
+        "  color: #ecf0f1;"
+        "  font-size: 12px;"
+        "  font-weight: bold;"
+        "  padding: 5px 10px;"
+        "  border-radius: 4px;"
+        "}"
+        );
+    messageLabel->setText("Ready");
+    bottomLayout->addWidget(messageLabel);
+    bottomLayout->addStretch();
 
     actionButtonGroup = new QButtonGroup(this);
     actionButtonGroup->addButton(moveBtn);
@@ -439,7 +456,7 @@ QLabel* BoardWindow::createCellLabel(Cell* cell)
 
     QString textColor = "white";
     if (cell->agent()) {
-        textColor = (cell->agent()->getOwner() == 'A') ? "#00d2ff" : "#ff4b2b";
+        textColor = (cell->agent()->getOwner() == A) ? "#00d2ff" : "#ff4b2b";
     }
 
     lbl->setStyleSheet(QString(
@@ -561,15 +578,14 @@ void BoardWindow::highlightControllableCells(Agent* agent)
     }
 }
 
-void BoardWindow::highlightReleasableCells(Agent* agent)
-{
+void BoardWindow::highlightReleasableCells(Agent* agent) {
     if (!agent || !agent->currentCell()) return;
 
     Cell* currentCell = agent->currentCell();
-    enum Players myOwner = agent->getOwner();
+    Players myOwner = agent->getOwner();
 
     if (currentCell->controlledBy() &&
-        currentCell->controlledBy()->getTypeId() != (myOwner == A) &&
+        currentCell->controlledBy()->getTypeId() != myOwner &&
         !currentCell->agent()) {
         QLabel* label = m_cellLabels[currentCell->getId()];
         if (label) {
@@ -579,20 +595,8 @@ void BoardWindow::highlightReleasableCells(Agent* agent)
     }
 }
 
-void BoardWindow::showMessage(const QString& message)
-{
-    middleInfoBox->setText(message);
-
-    middleInfoBox->setStyleSheet(middleInfoBox->styleSheet().replace(
-        "border: 2px solid #f1c40f;", "border: 3px solid #2ecc71;"));
-
-    QTimer::singleShot(3000, this, [this]() {
-        if (m_gameControl) {
-            onMiddleInfoUpdated(m_gameControl->getMiddleInfo());
-        }
-        middleInfoBox->setStyleSheet(middleInfoBox->styleSheet().replace(
-            "border: 3px solid #2ecc71;", "border: 2px solid #f1c40f;"));
-    });
+void BoardWindow::setMessage(const QString& msg) {
+    messageLabel->setText(msg);
 }
 
 void BoardWindow::onEndTurnClicked()
@@ -603,146 +607,191 @@ void BoardWindow::onEndTurnClicked()
     }
 }
 
-void BoardWindow::onMoveClicked()
-{
+void BoardWindow::onMoveClicked() {
     clearSelection();
     m_currentAction = "move";
-    showMessage("Select an agent to move");
 
-    for (auto it = m_cellLabels.begin(); it != m_cellLabels.end(); ++it) {
-        QString cellId = it.key();
-        Cell* cell = m_cells[cellId];
-
-        if (cell->agent()) {
-            Agent* agent = cell->agent().get();
-            if (agent->getOwner() == m_gameControl->currentPlayerId() &&
-                agent->getType() == m_gameControl->currentCard()) {
-                QLabel* label = it.value();
-                label->setStyleSheet(label->styleSheet() +
-                                     "border: 4px solid #f39c12;");
-            }
-        }
+    Agent* agent = findCurrentPlayerAgent();
+    if (!agent) {
+        setMessage("No agent of this type available");
+        return;
     }
+
+    m_selectedAgent = agent;
+    clearHighlights();
+    highlightReachableCells(m_selectedAgent);
+    setMessage("Select destination cell");
 }
 
-void BoardWindow::onAttackClicked()
-{
+void BoardWindow::onAttackClicked() {
     clearSelection();
     m_currentAction = "attack";
-    showMessage("Select an agent to attack with");
+
+    Agent* agent = findCurrentPlayerAgent();
+    if (!agent) {
+        setMessage("No agent of this type available");
+        return;
+    }
+
+    m_selectedAgent = agent;
+    clearHighlights();
+    highlightAttackableTargets(m_selectedAgent);
+    setMessage("Select target to attack");
 }
 
-void BoardWindow::onScoutClicked()
-{
+void BoardWindow::onScoutClicked() {
     clearSelection();
     m_currentAction = "scout";
-    showMessage("Select a scout to perform scouting");
+
+    // بررسی اینکه کارت فعلی SCOUT است
+    if (m_gameControl->currentCard() != SCOUT) {
+        setMessage("Current card is not Scout");
+        return;
+    }
+
+    Agent* agent = findCurrentPlayerAgent();
+    if (!agent) {
+        setMessage("No Scout available");
+        return;
+    }
+
+    m_selectedAgent = agent;
+    clearHighlights();
+    highlightScoutableCells(m_selectedAgent);
+    setMessage("Click on the same cell to scout");
 }
 
-void BoardWindow::onControlClicked()
-{
+void BoardWindow::onControlClicked() {
     clearSelection();
     m_currentAction = "control";
-    showMessage("Select a sergeant to control a cell");
+
+    // بررسی اینکه کارت فعلی SERGEANT است
+    if (m_gameControl->currentCard() != SERGEANT) {
+        setMessage("Current card is not Sergeant");
+        return;
+    }
+
+    Agent* agent = findCurrentPlayerAgent();
+    if (!agent) {
+        setMessage("No Sergeant available");
+        return;
+    }
+
+    m_selectedAgent = agent;
+    clearHighlights();
+    highlightControllableCells(m_selectedAgent);
+    setMessage("Click on the cell to control");
 }
 
-void BoardWindow::onReleaseClicked()
-{
+void BoardWindow::onReleaseClicked() {
     clearSelection();
     m_currentAction = "release";
-    showMessage("Select a sergeant to release a cell");
+
+    // بررسی اینکه کارت فعلی SERGEANT است
+    if (m_gameControl->currentCard() != SERGEANT) {
+        setMessage("Current card is not Sergeant");
+        return;
+    }
+
+    Agent* agent = findCurrentPlayerAgent();
+    if (!agent) {
+        setMessage("No Sergeant available");
+        return;
+    }
+
+    m_selectedAgent = agent;
+    clearHighlights();
+    highlightReleasableCells(m_selectedAgent);
+    setMessage("Click on the enemy-controlled cell to release");
 }
 
-void BoardWindow::onCellClicked(const QString& cellId)
-{
+void BoardWindow::onCellClicked(const QString& cellId) {
     Cell* cell = m_cells[cellId];
     if (!cell) return;
 
     if (m_currentAction.isEmpty()) {
+        setMessage("Select an action first");
+        return;
+    }
+
+    if (!m_selectedAgent) {
+        setMessage("No agent selected. Please choose an action again.");
         return;
     }
 
     if (m_currentAction == "move") {
-        if (!m_selectedAgent && cell->agent()) {
-            Agent* agent = cell->agent().get();
-            if (agent->getOwner() == m_gameControl->currentPlayerId() &&
-                agent->getType() == m_gameControl->currentCard()) {
-                m_selectedAgent = agent;
-                showMessage("Now select a destination cell");
-                highlightReachableCells(agent);
-            }
+        if (!m_selectedAgent->canMoveTo(cell)) {
+            setMessage("Cannot move to this cell");
+            return;
         }
-        else if (m_selectedAgent) {
-            m_gameControl->moveAgent(m_selectedAgent, cell);
-            clearSelection();
-        }
+        m_gameControl->moveAgent(m_selectedAgent, cell);
+        clearSelection();
     }
     else if (m_currentAction == "attack") {
-        if (!m_selectedAgent && cell->agent()) {
-            Agent* agent = cell->agent().get();
-            if (agent->getOwner() == m_gameControl->currentPlayerId() &&
-                agent->getType() == m_gameControl->currentCard()) {
-                m_selectedAgent = agent;
-                showMessage("Now select a target to attack");
-                highlightAttackableTargets(agent);
-            }
+        if (!cell->agent()) {
+            setMessage("No agent to attack");
+            return;
         }
-        else if (m_selectedAgent && cell->agent()) {
-            Agent* defender = cell->agent().get();
-            if (defender->getOwner() != m_selectedAgent->getOwner()) {
-                m_gameControl->attack(m_selectedAgent, defender);
-                clearSelection();
-            }
+        Agent* defender = cell->agent().get();
+        if (defender->getOwner() == m_selectedAgent->getOwner()) {
+            setMessage("Cannot attack your own piece");
+            return;
         }
+        m_gameControl->attack(m_selectedAgent, defender);
+        clearSelection();
     }
     else if (m_currentAction == "scout") {
-        if (!m_selectedAgent && cell->agent()) {
-            Agent* agent = cell->agent().get();
-            if (agent->getType() == SCOUT &&
-                agent->getOwner() == m_gameControl->currentPlayerId()) {
-                m_selectedAgent = agent;
-                showMessage("Click on the cell you want to scout");
-                highlightScoutableCells(agent);
-            }
+        if (m_selectedAgent->currentCell() != cell) {
+            setMessage("Scout must be on its own cell");
+            return;
         }
-        else if (m_selectedAgent) {
-            m_gameControl->scoutAction(m_selectedAgent, cell);
-            clearSelection();
-        }
+        m_gameControl->scoutAction(m_selectedAgent, cell);
+        clearSelection();
     }
     else if (m_currentAction == "control") {
-        if (!m_selectedAgent && cell->agent()) {
-            Agent* agent = cell->agent().get();
-            if (agent->getType() == SERGEANT &&
-                agent->getOwner() == m_gameControl->currentPlayerId()) {
-                m_selectedAgent = agent;
-                showMessage("Click on the cell you want to control");
-                highlightControllableCells(agent);
-            }
+        if (m_selectedAgent->currentCell() != cell) {
+            setMessage("Sergeant must be on the target cell");
+            return;
         }
-        else if (m_selectedAgent) {
-            m_gameControl->controlAction(m_selectedAgent, cell);
-            clearSelection();
+        if (cell->agent() && cell->agent()->getOwner() != m_selectedAgent->getOwner()) {
+            setMessage("Cannot control cell with enemy piece");
+            return;
         }
+        m_gameControl->controlAction(m_selectedAgent, cell);
+        clearSelection();
     }
     else if (m_currentAction == "release") {
-        if (!m_selectedAgent && cell->agent()) {
-            Agent* agent = cell->agent().get();
-            if (agent->getType() == SERGEANT &&
-                agent->getOwner() == m_gameControl->currentPlayerId()) {
-                m_selectedAgent = agent;
-                showMessage("Click on the cell you want to release");
-                highlightReleasableCells(agent);
-            }
+        if (m_selectedAgent->currentCell() != cell) {
+            setMessage("Sergeant must be on the target cell");
+            return;
         }
-        else if (m_selectedAgent) {
-            m_gameControl->releaseAction(m_selectedAgent, cell);
-            clearSelection();
+        if (!cell->controlledBy() || cell->controlledBy()->getTypeId() == m_selectedAgent->getOwner()) {
+            setMessage("Cell is not controlled by enemy");
+            return;
         }
+        if (cell->agent() && cell->agent()->getOwner() != m_selectedAgent->getOwner()) {
+            setMessage("Cannot release cell with enemy piece");
+            return;
+        }
+        m_gameControl->releaseAction(m_selectedAgent, cell);
+        clearSelection();
     }
 }
 
 BoardLinkedList& BoardWindow::getLinkedList()
 {
     return m_boardLinkedList;
+}
+
+Agent* BoardWindow::findCurrentPlayerAgent() const {
+    Players currentPlayer = m_gameControl->currentPlayerId();
+    Agents currentCard = m_gameControl->currentCard();
+    for (Cell* cell : m_boardLinkedList.getAllCells()) {
+        if (cell->agent() &&
+            cell->agent()->getOwner() == currentPlayer &&
+            cell->agent()->getType() == currentCard) {
+            return cell->agent().get();
+        }
+    }
+    return nullptr;
 }

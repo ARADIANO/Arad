@@ -175,20 +175,22 @@ bool GameControl::validateAction(Agent* agent)
     return true;
 }
 
-void GameControl::moveAgent(Agent* agent, Cell* target)
-{
+void GameControl::moveAgent(Agent* agent, Cell* target) {
     if (!validateAction(agent)) return;
-
     if (!agent->canMoveTo(target)) {
         qDebug() << "Cannot move to this cell!";
         return;
     }
 
     Cell* oldCell = agent->currentCell();
-    if (oldCell) oldCell->removeAgent();
+    if (!oldCell) return;
 
-    target->setAgent(std::shared_ptr<Agent>(agent, [](Agent*){}));
-    agent->setCell(target);
+    // انتقال shared_ptr از سلول قدیم به سلول جدید
+    auto agentShared = oldCell->agent();  // گرفتن shared_ptr فعلی
+    if (!agentShared) return;
+
+    oldCell->removeAgent();               // حذف از سلول قدیم
+    target->setAgent(agentShared);        // قرار دادن در سلول جدید
 
     emit boardChanged();
     endTurn();

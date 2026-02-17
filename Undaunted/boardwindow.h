@@ -21,8 +21,6 @@ class BoardWindow : public QWidget
     Q_OBJECT
     Ui::BoardWindow *ui;
     QGridLayout *grid;
-    BoardLinkedList m_boardLinkedList;
-    GameControl* m_gameControl;
 
     QTextEdit* leftInfoBox;
     QTextEdit* middleInfoBox;
@@ -38,12 +36,18 @@ class BoardWindow : public QWidget
 
     QButtonGroup* actionButtonGroup;
 
-    Agent* m_selectedAgent;
-    Cell* m_selectedCell;
     QString m_currentAction;
+
+    QLabel* messageLabel;
 
     QMap<QString, QLabel*> m_cellLabels;
     QMap<QString, Cell*> m_cells;
+
+    BoardLinkedList m_boardLinkedList;
+    GameControl* m_gameControl;
+    Agent* m_selectedAgent;
+    Cell* m_selectedCell;
+
 
 public:
     explicit BoardWindow(QWidget *parent = nullptr);
@@ -53,6 +57,7 @@ public:
     void loadScenario(const QString &scenarioName, Player* playerA, Player* playerB);
     void updateVisuals();
     BoardLinkedList& getLinkedList();
+    Agent* findCurrentPlayerAgent() const;
 
     void setGameControl(GameControl* ctrl);
 
@@ -84,7 +89,7 @@ private:
     void highlightControllableCells(Agent* agent);
     void highlightReleasableCells(Agent* agent);
     void clearHighlights();
-    void showMessage(const QString& message);
+    void setMessage(const QString& msg);
 protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
 };
