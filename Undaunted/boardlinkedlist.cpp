@@ -119,10 +119,9 @@ bool BoardLinkedList::loadMap(const QString &mapName) {
         qDebug() << c.first->getId() << ": " << neighborList;
     }
 
-    // ========== تست اختصاصی getNeighbors ==========
+
     qDebug() << "\n========== TESTING getNeighbors FUNCTION ==========";
 
-    // تست ۱: بررسی تابع getNeighbors برای همه سلول‌ها
     for (Cell* cell : cellsInOrder) {
         std::set<Cell*> neighbors = getNeighbors(cell);
         QString neighborIds;
@@ -131,7 +130,6 @@ bool BoardLinkedList::loadMap(const QString &mapName) {
         }
         qDebug() << "Cell" << cell->getId() << "neighbors:" << neighborIds;
 
-        // تست ۲: بررسی تقارن (اگر A همسایه B است، B هم باید همسایه A باشد)
         for (Cell* neighbor : neighbors) {
             std::set<Cell*> neighborOfNeighbor = getNeighbors(neighbor);
             if (neighborOfNeighbor.find(cell) == neighborOfNeighbor.end()) {
@@ -142,8 +140,7 @@ bool BoardLinkedList::loadMap(const QString &mapName) {
         }
     }
 
-    // تست ۳: بررسی یک سلول خاص (مثلاً مرزی)
-    Cell* testCell = findCell("A04"); // سلول مورد نظر را انتخاب کنید
+    Cell* testCell = findCell("A04");
     if (testCell) {
         std::set<Cell*> neighbors = getNeighbors(testCell);
         qDebug() << "\nDetailed test for cell" << testCell->getId() << ":";
@@ -156,7 +153,6 @@ bool BoardLinkedList::loadMap(const QString &mapName) {
         qDebug() << "Test cell A04 not found!";
     }
 
-    // تست ۴: بررسی یک سلول غیرمجاز (nullptr)
     std::set<Cell*> nullNeighbors = getNeighbors(nullptr);
     qDebug() << "\nTesting with nullptr:" << nullNeighbors.empty();
 

@@ -653,7 +653,6 @@ void BoardWindow::onScoutClicked() {
     clearSelection();
     m_currentAction = "scout";
 
-    // بررسی اینکه کارت فعلی SCOUT است
     if (m_gameControl->currentCard() != SCOUT) {
         setMessage("Current card is not Scout");
         return;
@@ -675,7 +674,6 @@ void BoardWindow::onControlClicked() {
     clearSelection();
     m_currentAction = "control";
 
-    // بررسی اینکه کارت فعلی SERGEANT است
     if (m_gameControl->currentCard() != SERGEANT) {
         setMessage("Current card is not Sergeant");
         return;
@@ -697,7 +695,6 @@ void BoardWindow::onReleaseClicked() {
     clearSelection();
     m_currentAction = "release";
 
-    // بررسی اینکه کارت فعلی SERGEANT است
     if (m_gameControl->currentCard() != SERGEANT) {
         setMessage("Current card is not Sergeant");
         return;
@@ -756,14 +753,12 @@ void BoardWindow::onCellClicked(const QString& cellId) {
             return;
         }
 
-        // ===== اضافه کردن بررسی مارک شدن قبلی برای نمایش پیغام =====
         Players currentPlayer = m_gameControl->currentPlayerId();
         if ((currentPlayer == A && cell->isMarkedA()) ||
             (currentPlayer == B && cell->isMarkedB())) {
             setMessage("This cell is already marked!");
             return;
         }
-        // ==========================================================
 
         m_gameControl->scoutAction(m_selectedAgent, cell);
         clearSelection();

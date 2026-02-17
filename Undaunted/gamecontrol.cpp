@@ -180,20 +180,17 @@ bool GameControl::validateAction(Agent* agent)
 void GameControl::moveAgent(Agent* agent, Cell* target) {
     if (!validateAction(agent)) return;
 
-    // بررسی نرفتن به خانه فعلی
     if (agent->currentCell() == target) {
         qDebug() << "Cannot move to the same cell!";
         return;
     }
 
-    // بررسی مجاورت
     auto neighbors = m_board->getNeighbors(agent->currentCell());
     if (neighbors.find(target) == neighbors.end()) {
         qDebug() << "Target cell is not adjacent!";
         return;
     }
 
-    // بررسی قابلیت حرکت (با احتساب خالی بودن و علامت)
     if (!agent->canMoveTo(target)) {
         qDebug() << "Cannot move to this cell!";
         return;
@@ -205,8 +202,9 @@ void GameControl::moveAgent(Agent* agent, Cell* target) {
     auto agentShared = oldCell->agent();
     if (!agentShared) return;
 
-    oldCell->removeAgent();   // حذف از خانه قدیم (و قطع ارتباط)
-    target->setAgent(agentShared); // قرار دادن در خانه جدید
+    oldCell->removeAgent();
+    target->setAgent(agentShared);
+    agent->setCell(target);
 
     emit boardChanged();
     endTurn();
@@ -221,6 +219,11 @@ void GameControl::attack(Agent* attacker, Agent* defender)
         return;
     }
 
+    std::vector<Cell*> path = m_board->BFSsearch(attacker->currentCell(), defender->currentCell());
+    if (path.empty()) {
+        qDebug() << "No path to target!";
+        return;
+    }
     int attackModifier = calculateAttackModifier(attacker, defender);
     qDebug() << "Attack modifier:" << attackModifier;
 
@@ -257,8 +260,6 @@ void GameControl::scoutAction(Agent* scout, Cell* target)
         return;
     }
 
-    // ===== اضافه کردن این شرط =====
-    // بررسی کن که آیا این سلول قبلاً توسط این بازیکن مارک شده یا نه
     if (m_currentTurn == A) {
         if (target->isMarkedA()) {
             qDebug() << "This cell is already marked by player A!";
@@ -270,7 +271,6 @@ void GameControl::scoutAction(Agent* scout, Cell* target)
             return;
         }
     }
-    // ==============================
 
     if (m_currentTurn == A) {
         target->setMarkedA(true);
@@ -286,6 +286,11 @@ void GameControl::scoutAction(Agent* scout, Cell* target)
 void GameControl::controlAction(Agent* sergeant, Cell* target)
 {
     if (!validateAction(sergeant)) return;
+
+    if (target->controlledBy()) {
+        qDebug() << "Cell already controlled!";
+        return;
+    }
 
     if (sergeant->currentCell() != target) {
         qDebug() << "Sergeant must be on the target cell to control it!";

@@ -33,7 +33,10 @@ public:
     void setMarkedA(const bool &b) {m_isMarkedA = b; }
     void setMarkedB(const bool &b) {m_isMarkedB = b; }
     void setControl(std::shared_ptr<Player> a) { m_controlledBy = a; }
-    void setAgent(std::shared_ptr<Agent> a) { m_occupyingAgent = a; }
+    void setAgent(std::shared_ptr<Agent> a) {
+        m_occupyingAgent = a;
+        if (a) a->setCell(this);
+    }
     void removeControl() { m_controlledBy = nullptr; }
     void  removeAgent() {
         if (m_occupyingAgent) {
