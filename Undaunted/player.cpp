@@ -6,12 +6,12 @@
 Player::Player(QString playerName, Players id)
     : m_name(playerName),
     m_type_id(id),
+    m_deck(),
+    scout_piece(nullptr),
+    sniper_piece(nullptr),
+    sergeant_piece(nullptr),
     m_controlledCellsCount(0)
-{
-    scout_piece = std::make_unique<Scout>(id);
-    sniper_piece= std::make_unique<Sniper>(id);
-    sergeant_piece= std::make_unique<Sergeant>(id);
-}
+{}
 
 
 void Player::addCardToDeck(enum Agents agentType) {
@@ -44,16 +44,16 @@ void Player::removeCardPermanently(enum Agents agentType) {
 }
 
 
-void Player::deployScout(std::unique_ptr<Scout> scout) {
-    scout_piece = std::move(scout);
+void Player::setScoutPiece(std::shared_ptr<Scout> scout) {
+    scout_piece = scout;
 }
 
-void Player::deploySniper(std::unique_ptr<Sniper> sniper) {
-    sniper_piece = std::move(sniper);
+void Player::setSniperPiece(std::shared_ptr<Sniper> sniper) {
+    sniper_piece = sniper;
 }
 
-void Player::deploySergeant(std::unique_ptr<Sergeant> sergeant) {
-    sergeant_piece = std::move(sergeant);
+void Player::setSergeantPiece(std::shared_ptr<Sergeant> sergeant) {
+    sergeant_piece = sergeant;
 }
 
 Scout* Player::getScout() const {
@@ -80,27 +80,6 @@ void Player::destroyPiece(enum Agents agentType) {
         sergeant_piece.reset();
         break;
     }
-}
-
-std::shared_ptr<Agent> Player::findPiece(enum Agents agentType) {
-    switch(agentType) {
-    case SCOUT:
-        if (scout_piece) {
-            return std::shared_ptr<Agent>(scout_piece.get(), [](Agent*){});
-        }
-        break;
-    case SNIPER:
-        if (sniper_piece) {
-            return std::shared_ptr<Agent>(sniper_piece.get(), [](Agent*){});
-        }
-        break;
-    case SERGEANT:
-        if (sergeant_piece) {
-            return std::shared_ptr<Agent>(sergeant_piece.get(), [](Agent*){});
-        }
-        break;
-    }
-    return nullptr;
 }
 
 

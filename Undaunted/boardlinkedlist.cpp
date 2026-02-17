@@ -119,6 +119,50 @@ bool BoardLinkedList::loadMap(const QString &mapName) {
         qDebug() << c.first->getId() << ": " << neighborList;
     }
 
+    // ========== تست اختصاصی getNeighbors ==========
+    qDebug() << "\n========== TESTING getNeighbors FUNCTION ==========";
+
+    // تست ۱: بررسی تابع getNeighbors برای همه سلول‌ها
+    for (Cell* cell : cellsInOrder) {
+        std::set<Cell*> neighbors = getNeighbors(cell);
+        QString neighborIds;
+        for (Cell* neighbor : neighbors) {
+            neighborIds += neighbor->getId() + " ";
+        }
+        qDebug() << "Cell" << cell->getId() << "neighbors:" << neighborIds;
+
+        // تست ۲: بررسی تقارن (اگر A همسایه B است، B هم باید همسایه A باشد)
+        for (Cell* neighbor : neighbors) {
+            std::set<Cell*> neighborOfNeighbor = getNeighbors(neighbor);
+            if (neighborOfNeighbor.find(cell) == neighborOfNeighbor.end()) {
+                qDebug() << "  ❌ ERROR: Asymmetry detected!"
+                         << cell->getId() << "has neighbor" << neighbor->getId()
+                         << "but" << neighbor->getId() << "does not have" << cell->getId();
+            }
+        }
+    }
+
+    // تست ۳: بررسی یک سلول خاص (مثلاً مرزی)
+    Cell* testCell = findCell("A04"); // سلول مورد نظر را انتخاب کنید
+    if (testCell) {
+        std::set<Cell*> neighbors = getNeighbors(testCell);
+        qDebug() << "\nDetailed test for cell" << testCell->getId() << ":";
+        qDebug() << "  Number of neighbors:" << neighbors.size();
+        for (Cell* neighbor : neighbors) {
+            qDebug() << "  -" << neighbor->getId()
+            << "(Shield:" << neighbor->landShield() << ")";
+        }
+    } else {
+        qDebug() << "Test cell A04 not found!";
+    }
+
+    // تست ۴: بررسی یک سلول غیرمجاز (nullptr)
+    std::set<Cell*> nullNeighbors = getNeighbors(nullptr);
+    qDebug() << "\nTesting with nullptr:" << nullNeighbors.empty();
+
+    qDebug() << "========== END OF getNeighbors TEST ==========\n";
+    // ===============================================
+
     return !cellMap.empty();
 }
 
@@ -189,15 +233,31 @@ bool BoardLinkedList::loadScenario(const QString &scenarioName, Player* playerA,
         }
         else {
             std::shared_ptr<Agent> agent = nullptr;
+            Players owner = (ownerChar == 'A') ? A : B;
 
             if (typeOrAction == "Scout") {
-                agent = std::make_shared<Scout>(ownerPlayer->getTypeId());
+                auto scout = std::make_shared<Scout>(owner);
+                agent = scout;
+                if (owner == A)
+                    playerA->setScoutPiece(scout);
+                else
+                    playerB->setScoutPiece(scout);
             }
             else if (typeOrAction == "Sniper") {
-                agent = std::make_shared<Sniper>(ownerPlayer->getTypeId());
+                auto sniper = std::make_shared<Sniper>(owner);
+                agent = sniper;
+                if (owner == A)
+                    playerA->setSniperPiece(sniper);
+                else
+                    playerB->setSniperPiece(sniper);
             }
             else if (typeOrAction == "Sergeant" || typeOrAction == "Seargeant") {
-                agent = std::make_shared<Sergeant>(ownerPlayer->getTypeId());
+                auto sergeant = std::make_shared<Sergeant>(owner);
+                agent = sergeant;
+                if (owner == A)
+                    playerA->setSergeantPiece(sergeant);
+                else
+                    playerB->setSergeantPiece(sergeant);
             }
 
             if (agent) {

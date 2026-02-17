@@ -54,23 +54,26 @@ QString GameControl::getPlayerInfo(Players player) const
     info += "Pieces:<br>";
 
     if (p->hasPiece(SCOUT)) {
-        info += "• Scout (HP: " + QString::number(p->getScout()->getHP()) + ")";
-        if (p->getScout()->currentCell())
-            info += " @ " + p->getScout()->currentCell()->getId();
+        Scout* scout = p->getScout();
+        info += "• Scout (HP: " + QString::number(scout->getHP()) + ")";
+        if (scout->currentCell())
+            info += " @ " + scout->currentCell()->getId();
         info += "<br>";
     }
 
     if (p->hasPiece(SNIPER)) {
-        info += "• Sniper (HP: " + QString::number(p->getSniper()->getHP()) + ")";
-        if (p->getSniper()->currentCell())
-            info += " @ " + p->getSniper()->currentCell()->getId();
+        Sniper* sniper = p->getSniper();
+        info += "• Sniper (HP: " + QString::number(sniper->getHP()) + ")";
+        if (sniper->currentCell())
+            info += " @ " + sniper->currentCell()->getId();
         info += "<br>";
     }
 
     if (p->hasPiece(SERGEANT)) {
-        info += "• Sergeant (HP: " + QString::number(p->getSergeant()->getHP()) + ")";
-        if (p->getSergeant()->currentCell())
-            info += " @ " + p->getSergeant()->currentCell()->getId();
+        Sergeant* sergeant = p->getSergeant();
+        info += "• Sergeant (HP: " + QString::number(sergeant->getHP()) + ")";
+        if (sergeant->currentCell())
+            info += " @ " + sergeant->currentCell()->getId();
         info += "<br>";
     }
 
@@ -123,9 +126,9 @@ int GameControl::calculateAttackModifier(Agent* attacker, Agent* defender)
     if (path.empty()) {
         qDebug() << "No path found between attacker and defender!";
         return 0;
-    }else{
-        for(auto i:path)
-            qDebug()<< "path: "<<i->getId()<<", ";
+    } else {
+        for (auto i : path)
+            qDebug() << "path: " << i->getId() << ", ";
     }
 
     int totalShield = 0;
@@ -137,7 +140,6 @@ int GameControl::calculateAttackModifier(Agent* attacker, Agent* defender)
 
     return std::min(attackModifier, 10);
 }
-
 void GameControl::checkWinCondition()
 {
     if (m_playerA->hasWon()) {
@@ -177,6 +179,21 @@ bool GameControl::validateAction(Agent* agent)
 
 void GameControl::moveAgent(Agent* agent, Cell* target) {
     if (!validateAction(agent)) return;
+
+    // بررسی نرفتن به خانه فعلی
+    if (agent->currentCell() == target) {
+        qDebug() << "Cannot move to the same cell!";
+        return;
+    }
+
+    // بررسی مجاورت
+    auto neighbors = m_board->getNeighbors(agent->currentCell());
+    if (neighbors.find(target) == neighbors.end()) {
+        qDebug() << "Target cell is not adjacent!";
+        return;
+    }
+
+    // بررسی قابلیت حرکت (با احتساب خالی بودن و علامت)
     if (!agent->canMoveTo(target)) {
         qDebug() << "Cannot move to this cell!";
         return;
@@ -185,12 +202,11 @@ void GameControl::moveAgent(Agent* agent, Cell* target) {
     Cell* oldCell = agent->currentCell();
     if (!oldCell) return;
 
-    // انتقال shared_ptr از سلول قدیم به سلول جدید
-    auto agentShared = oldCell->agent();  // گرفتن shared_ptr فعلی
+    auto agentShared = oldCell->agent();
     if (!agentShared) return;
 
-    oldCell->removeAgent();               // حذف از سلول قدیم
-    target->setAgent(agentShared);        // قرار دادن در سلول جدید
+    oldCell->removeAgent();   // حذف از خانه قدیم (و قطع ارتباط)
+    target->setAgent(agentShared); // قرار دادن در خانه جدید
 
     emit boardChanged();
     endTurn();
@@ -200,7 +216,7 @@ void GameControl::attack(Agent* attacker, Agent* defender)
 {
     if (!validateAction(attacker)) return;
 
-    if (defender->getOwner() != m_currentTurn) {
+    if (defender->getOwner() == m_currentTurn) {
         qDebug() << "Cannot attack your own piece!";
         return;
     }
@@ -208,7 +224,7 @@ void GameControl::attack(Agent* attacker, Agent* defender)
     int attackModifier = calculateAttackModifier(attacker, defender);
     qDebug() << "Attack modifier:" << attackModifier;
 
-    bool attackSuccessful = (rollDice(attacker->getAttackDices())>=attackModifier);
+    bool attackSuccessful = (rollDice(attacker->getAttackDices()) >= attackModifier);
 
     if (attackSuccessful) {
         qDebug() << "Attack successful!";
@@ -240,6 +256,21 @@ void GameControl::scoutAction(Agent* scout, Cell* target)
         qDebug() << "Scout must be on the target cell to scout it!";
         return;
     }
+
+    // ===== اضافه کردن این شرط =====
+    // بررسی کن که آیا این سلول قبلاً توسط این بازیکن مارک شده یا نه
+    if (m_currentTurn == A) {
+        if (target->isMarkedA()) {
+            qDebug() << "This cell is already marked by player A!";
+            return;
+        }
+    } else {
+        if (target->isMarkedB()) {
+            qDebug() << "This cell is already marked by player B!";
+            return;
+        }
+    }
+    // ==============================
 
     if (m_currentTurn == A) {
         target->setMarkedA(true);

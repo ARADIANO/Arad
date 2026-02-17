@@ -35,7 +35,12 @@ public:
     void setControl(std::shared_ptr<Player> a) { m_controlledBy = a; }
     void setAgent(std::shared_ptr<Agent> a) { m_occupyingAgent = a; }
     void removeControl() { m_controlledBy = nullptr; }
-    void removeAgent() { m_occupyingAgent = nullptr; }
+    void  removeAgent() {
+        if (m_occupyingAgent) {
+            m_occupyingAgent->setCell(nullptr);
+            m_occupyingAgent.reset();
+        }
+    }
 
 };
 

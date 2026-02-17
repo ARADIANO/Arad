@@ -266,6 +266,16 @@ void BoardWindow::onTurnChanged(Players player)
             "border: 3px solid #00d2ff;", "border: 2px solid #3498db;"));
     }
 
+    QString cardName;
+    switch (m_gameControl->currentCard()) {
+    case SCOUT: cardName = "Scout"; break;
+    case SNIPER: cardName = "Sniper"; break;
+    case SERGEANT: cardName = "Sergeant"; break;
+    }
+    setMessage(QString("%1's turn - Active card: %2. Choose an action.")
+                   .arg(player == A ? "BLUE" : "RED")
+                   .arg(cardName));
+
     clearSelection();
 }
 
@@ -425,9 +435,9 @@ QLabel* BoardWindow::createCellLabel(Cell* cell)
         case SERGEANT: agentSymbol = "SERGEANT⚔️"; break;
         }
         displayText = agentSymbol + "\nHP:" + QString::number(agent->getHP());
+    }else{
+        displayText += "🛡️" + QString::number(cell->landShield());
     }
-    displayText += "\n🛡️" + QString::number(cell->landShield());
-
     QLabel* lbl = new QLabel(displayText, this);
     lbl->setAlignment(Qt::AlignCenter);
     lbl->setFixedSize(70, 70);
@@ -742,9 +752,19 @@ void BoardWindow::onCellClicked(const QString& cellId) {
     }
     else if (m_currentAction == "scout") {
         if (m_selectedAgent->currentCell() != cell) {
-            setMessage("Scout must be on its own cell");
+            setMessage("Scout can only scout the cell it currently stands on");
             return;
         }
+
+        // ===== اضافه کردن بررسی مارک شدن قبلی برای نمایش پیغام =====
+        Players currentPlayer = m_gameControl->currentPlayerId();
+        if ((currentPlayer == A && cell->isMarkedA()) ||
+            (currentPlayer == B && cell->isMarkedB())) {
+            setMessage("This cell is already marked!");
+            return;
+        }
+        // ==========================================================
+
         m_gameControl->scoutAction(m_selectedAgent, cell);
         clearSelection();
     }

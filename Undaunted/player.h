@@ -14,9 +14,9 @@ private:
     enum Players m_type_id;
     std::deque<enum Agents> m_deck;
 
-    std::unique_ptr<Scout> scout_piece;
-    std::unique_ptr<Sniper> sniper_piece;
-    std::unique_ptr<Sergeant> sergeant_piece;
+    std::shared_ptr<Scout> scout_piece;
+    std::shared_ptr<Sniper> sniper_piece;
+    std::shared_ptr<Sergeant> sergeant_piece;
 
     int m_controlledCellsCount;
 
@@ -28,16 +28,15 @@ public:
     std::optional<enum Agents> playTopCard();
     void removeCardPermanently(enum Agents agentType);
 
-    void deployScout(std::unique_ptr<Scout> scout);
-    void deploySniper(std::unique_ptr<Sniper> sniper);
-    void deploySergeant(std::unique_ptr<Sergeant> sergeant);
+    void setScoutPiece(std::shared_ptr<Scout> scout);
+    void setSniperPiece(std::shared_ptr<Sniper> sniper);
+    void setSergeantPiece(std::shared_ptr<Sergeant> sergeant);
 
     Scout* getScout() const;
     Sniper* getSniper() const;
     Sergeant* getSergeant() const;
 
     void destroyPiece(enum Agents agentType);
-    std::shared_ptr<Agent> findPiece(enum Agents agentType);
 
     void incrementControl();
     void decrementControl();

@@ -8,25 +8,17 @@ Agent::Agent(const enum Agents &type, const enum Players &owner,
 
 bool Scout::canMoveTo(Cell* target) {
     if (!target) return false;
-    return true;
+    return (target->agent() == nullptr);
 }
 
 bool Sniper::canMoveTo(Cell* target) {
     if (!target) return false;
-
-    if (this->getOwner() == A) {
-        return target->isMarkedA();
-    } else {
-        return target->isMarkedB();
-    }
+    bool marked = (this->getOwner() == A) ? target->isMarkedA() : target->isMarkedB();
+    return marked && (target->agent() == nullptr);
 }
 
 bool Sergeant::canMoveTo(Cell* target) {
     if (!target) return false;
-
-    if (this->getOwner() == A) {
-        return target->isMarkedA();
-    } else {
-        return target->isMarkedB();
-    }
+    bool marked = (this->getOwner() == A) ? target->isMarkedA() : target->isMarkedB();
+    return marked && (target->agent() == nullptr);
 }
